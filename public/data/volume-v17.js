@@ -1,13 +1,23 @@
 // Questões de volume: dificuldade pela estratégia, não pelo tamanho dos números.
 const fmt=n=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2,useGrouping:false}).format(n);
-const pi=3.14,round=n=>Math.round(n*100)/100;
+const pi=3,round=n=>Math.round(n*100)/100;
 const levels=['Fácil','Intermediário','Difícil'];
 const hash=s=>{let n=2166136261;for(const c of s)n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;};
 const solid=(type,x,y,h)=>({type,x,y,h});
 export function solidVolume(s){const {type,x,y,h}=s;switch(type){case 'cube':return x*x*x;case 'box':return x*y*h;case 'prism':return x*y*h/2;case 'cylinder':return pi*x*x*h;case 'cone':return pi*x*x*h/3;case 'pyramid':return x*y*h/3;default:throw Error(type);}}
-const term=s=>{const {type,x,y,h}=s;return type==='cube'?x+' × '+x+' × '+x:type==='box'?x+' × '+y+' × '+h:type==='prism'?'('+x+' × '+y+' ÷ 2) × '+h:type==='cylinder'?'3,14 × '+x+' × '+x+' × '+h:type==='cone'?'3,14 × '+x+' × '+x+' × '+h+' ÷ 3':x+' × '+y+' × '+h+' ÷ 3';};
+const term=s=>{const {type,x,y,h}=s;return type==='cube'?x+' × '+x+' × '+x:type==='box'?x+' × '+y+' × '+h:type==='prism'?'('+x+' × '+y+' ÷ 2) × '+h:type==='cylinder'?'3 × '+x+' × '+x+' × '+h:type==='cone'?'3 × '+x+' × '+x+' × '+h+' ÷ 3':x+' × '+y+' × '+h+' ÷ 3';};
 const names={cube:'cubo',box:'paralelepípedo',prism:'prisma de base triangular',cylinder:'cilindro',cone:'cone',pyramid:'pirâmide'};
 const desc=s=>{const {type,x,y,h}=s;return type==='cube'?'aresta de '+x+' cm':type==='cylinder'||type==='cone'?'raio de '+x+' cm e altura de '+h+' cm':type==='prism'?'base triangular de base '+x+' cm e altura '+y+' cm, e comprimento do prisma de '+h+' cm':type==='pyramid'?'base '+(x===y?'quadrada de lado '+x+' cm':'retangular de '+x+' cm por '+y+' cm')+' e altura perpendicular de '+h+' cm':'comprimento de '+x+' cm, largura de '+y+' cm e altura de '+h+' cm';};
+const volumeFormula=s=>({cube:'V = a³; a é a aresta.',box:'V = c × l × h; c é o comprimento, l é a largura e h é a altura.',prism:'V = Aᵦ × h; Aᵦ é a área da base triangular e h é a distância entre as bases. Aᵦ = b × altura do triângulo ÷ 2.',cylinder:'V = π × r² × h; r é o raio e h é a altura. Use π = 3.',cone:'V = (π × r² × h) ÷ 3; r é o raio e h é a altura perpendicular. Use π = 3.',pyramid:'V = (Aᵦ × h) ÷ 3; Aᵦ é a área da base e h é a altura perpendicular.'})[s.type];
+function calculationSteps(s,n){
+ const {type,x,y,h}=s;
+ if(type==='cube')return [volumeFormula(s),'Substitua: V = '+x+' × '+x+' × '+x+'.','Calcule: '+x+' × '+x+' = '+x*x+'; '+x*x+' × '+x+' = '+fmt(n)+' cm³.'];
+ const area=type==='prism'?x*y/2:type==='cylinder'||type==='cone'?pi*x*x:x*y;
+ const expression=type==='prism'?x+' × '+y+' ÷ 2':type==='cylinder'||type==='cone'?'3 × '+x+' × '+x:x+' × '+y;
+ const third=type==='cone'||type==='pyramid';
+ return [volumeFormula(s),'Área da base: '+expression+' = '+fmt(area)+' cm².','Multiplique pela altura: '+fmt(area)+' × '+h+' = '+fmt(area*h)+(third?' cm³ (antes de dividir por 3).':' cm³.'),...(third?['Divida por 3: '+fmt(area*h)+' ÷ 3 = '+fmt(n)+' cm³.']:[])];
+}
+
 export function volumeQuestion(id,c,d,serial,version=0){
  const seed=hash(id),a=3+seed%7,b=2+(seed>>>8)%6,h=3*(1+(seed>>>16)%4),t=serial+version;
  let parts,subtract=false,prompt, family, hint;
@@ -31,15 +41,15 @@ export function volumeQuestion(id,c,d,serial,version=0){
   else{parts=[solid('box',a+4,h,b+2),solid('prism',a+4,b,h)];prompt='Uma maquete de casa tem um bloco retangular de '+(a+4)+' cm de largura, '+h+' cm de comprimento e '+(b+2)+' cm de altura. O telhado é um prisma de base triangular de base '+(a+4)+' cm, altura '+b+' cm e comprimento '+h+' cm. Qual é o volume total?';}
   family='composicao-'+i;hint=subtract?'Calcule o volume externo e retire o volume do furo.':'Separe mentalmente os dois sólidos, calcule o volume de cada um e some.';
  }
- if(parts.some(s=>s.type==='cone'||s.type==='cylinder'))prompt+=' Use π = 3,14.';
+ if(parts.some(s=>s.type==='cone'||s.type==='cylinder'))prompt+=' Use π = 3.';
  const vols=parts.map(s=>round(solidVolume(s))),answer=round(vols[0]+(parts.length===2?(subtract?-vols[1]:vols[1]):0));
  const unit=' cm³',aText=fmt(answer)+unit;
  const s=parts[0];
  const candidates=parts.length===2?[vols[0],vols[1],round(vols[0]+(subtract?1:-1)*vols[1])]:s.type==='cube'?[s.x*s.x,3*s.x,6*s.x*s.x]:s.type==='box'?[s.x*s.y,s.x+s.y+s.h,2*(s.x*s.y+s.x*s.h+s.y*s.h)]:s.type==='prism'?[s.x*s.y*s.h,s.x*s.y/2,s.x*s.h]:s.type==='cylinder'?[round(pi*s.x*s.x),round(2*pi*s.x*s.h),round(answer/3)]:[round(answer*3),round(answer*1.5),round(answer/3)];
  const wrong=[...new Set([...candidates,answer+1,answer+2,answer+3].filter(n=>n>0&&round(n)!==answer).map(n=>fmt(n)+unit))].slice(0,3);
  const correct=seed%4,options=[...wrong];options.splice(correct,0,aText);
- const steps=[hint,parts.map((s,i)=>'Volume '+(parts.length===2?(i===0?'da primeira parte':'da segunda parte'):'do '+names[s.type])+': '+term(s)+' = '+fmt(vols[i])+unit+'.').join(' '),parts.length===2?fmt(vols[0])+(subtract?' − ':' + ')+fmt(vols[1])+' = '+aText+'.':'Resposta: '+aText+'.'];
- return {id,topicId:c.topicId,conceptId:c.id,difficulty:levels[d],prompt,displayPrompt:prompt,answer:aText,options,correct,hint,reason:steps[1],steps,mistakes:options.map((o,i)=>i===correct?'':'Você marcou '+o+'. '+hint),visual:{kind:'volume-v17',parts,subtract,unit:'cm'},family,expectedVolume:answer};
+ const steps=[hint,...parts.flatMap((s,i)=>[...(parts.length===2?['Parte '+(i+1)+': '+names[s.type]+'.']:[]),...calculationSteps(s,vols[i])]),parts.length===2?fmt(vols[0])+(subtract?' − ':' + ')+fmt(vols[1])+' = '+aText+'.':'Resposta: '+aText+'.'];
+ return {id,topicId:c.topicId,conceptId:c.id,difficulty:levels[d],prompt,displayPrompt:prompt,answer:aText,options,correct,hint,reason:steps.slice(1).join(' '),steps,mistakes:options.map((o,i)=>i===correct?'':'Você marcou '+o+'. '+hint),visual:{kind:'volume-v17',parts,subtract,unit:'cm'},family,expectedVolume:answer};
 }
 export function reviseVolume(chapters,questions){
  const ch=chapters.find(c=>c.id==='15'),t=ch.topics.find(t=>t.id==='15-3');
