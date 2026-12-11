@@ -64,7 +64,40 @@ function geometryV17(v){
  return svg('Figura geométrica com medidas em '+unit,body);
 }
 
+
+function volumeV17(v){
+ const parts=v.parts,stroke='#6542aa',colors=['#ded0fa','#b69be9','#e9dfff'], u=v.unit||'cm';
+ const draw=(s,ox,oy,k)=>{
+  const {type,x,y,h}=s, w=x*k,d=(y||x)*k*.45,H=(type==='cube'?x:h)*k;
+  const P=(pts,fill)=>'<polygon points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.3" stroke-linejoin="round"/>';
+  const X=ox-w/2,Y=oy,dim=(a,b,n)=>txt(a,b,n+' '+u);
+  if(type==='cylinder'||type==='cone'){
+   const R=x*k,ry=Math.max(3,R*.25),top=Y-H;
+   let b=type==='cylinder'?'<path d="M'+(ox-R)+' '+top+'V'+Y+'A'+R+' '+ry+' 0 0 0 '+(ox+R)+' '+Y+'V'+top+'Z" fill="'+colors[0]+'" stroke="'+stroke+'"/><ellipse cx="'+ox+'" cy="'+top+'" rx="'+R+'" ry="'+ry+'" fill="'+colors[2]+'" stroke="'+stroke+'"/>':'<path d="M'+ox+' '+top+'L'+(ox-R)+' '+Y+'A'+R+' '+ry+' 0 0 0 '+(ox+R)+' '+Y+'Z" fill="'+colors[0]+'" stroke="'+stroke+'"/><path d="M'+(ox-R)+' '+Y+'A'+R+' '+ry+' 0 0 1 '+(ox+R)+' '+Y+'" fill="none" stroke="'+stroke+'" stroke-dasharray="3 3"/>';
+   const z=type==='cylinder'?top:Y;
+   return b+'<path d="M'+ox+' '+z+'H'+(ox+R)+'" stroke="'+stroke+'"/><circle cx="'+ox+'" cy="'+z+'" r="2" fill="'+stroke+'"/>'+dim(ox+R/2,z-7,x)+dim(ox+R+23,(top+Y)/2,h);
+  }
+  if(type==='pyramid'){
+   const a=[X,Y],b=[X+w,Y],c=[X+w+d,Y-d*.65],e=[X+d,Y-d*.65],top=[ox+d/2,Y-d*.325-H];
+   return P([a,b,top],colors[0])+P([b,c,top],colors[1])+'<path d="M'+top.join(' ')+'L'+(ox+d/2)+' '+(Y-d*.325)+'" stroke="'+stroke+'" stroke-dasharray="3 3"/>'+dim(ox,Y+15,x)+dim(X+w+d+10,Y-d*.325,y)+dim(top[0]+14,top[1]+H/2,h);
+  }
+  if(type==='prism'){
+   const dep=h*k*.45, rise=h*k*.30, ht=y*k,a=[X,Y],b=[X+w,Y],c=[ox,Y-ht],A=[X+dep,Y-rise],B=[X+w+dep,Y-rise],C=[ox+dep,Y-ht-rise];
+   return P([a,c,C,A],colors[2])+P([c,b,B,C],colors[1])+P([a,b,c],colors[0])+'<path d="M'+ox+' '+(Y-ht)+'V'+Y+'" stroke="'+stroke+'" stroke-dasharray="3 3"/>'+dim(ox,Y+15,x)+dim(ox-14,Y-ht/2,y)+dim(X+w+dep/2+10,Y-rise/2+14,h);
+  }
+  const a=[X,Y],b=[X+w,Y],c=[X+w,Y-H],e=[X,Y-H],A=[X+d,Y-d*.65],B=[X+w+d,Y-d*.65],C=[X+w+d,Y-H-d*.65],E=[X+d,Y-H-d*.65];
+  return P([e,c,C,E],colors[2])+P([b,c,C,B],colors[1])+P([a,b,c,e],colors[0])+dim(ox,Y+15,x)+dim(X-15,Y-H/2,type==='cube'?x:h)+dim(X+w+d/2+13,Y-d*.325+12,y);
+ };
+ const span=s=>s.type==='cone'||s.type==='cylinder'?2*s.x:s.x+.45*(s.type==='prism'?s.h:s.y);
+ const rise=s=>s.type==='prism'?s.y+.3*s.h:(s.type==='cube'?s.x:s.h)+.3*(s.y||0);
+ const maxW=Math.max(...parts.map(span)),maxH=Math.max(...parts.map(rise));
+ const k=Math.min(parts.length===1?155/maxW:105/maxW,125/maxH);
+ if(parts.length===1)return svg('Sólido com dimensões em '+u,draw(parts[0],165,165,k));
+ return svg('Composição de dois sólidos com medidas em '+u,draw(parts[0],75,155,k)+txt(180,100,v.subtract?'−':'+','font-size="24"')+draw(parts[1],240,155,k)+txt(180,195,v.subtract?'Sólido externo e parte retirada':'Partes que formam o sólido'));
+}
+
 export function visual(v){
+ if(v?.kind==='volume-v17')return volumeV17(v);
  if(v?.kind==='geometry-v17')return geometryV17(v);
  if(!v)return '';
  const {kind,x,y,z}=v;
