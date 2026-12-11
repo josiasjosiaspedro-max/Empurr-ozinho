@@ -113,3 +113,35 @@ test('recuperação por questões inéditas requer evidência e conserva o erro 
  r.validated=false;
  assert.equal(priorities(s)[0].concept.id,c.id);
 });
+
+test('atualização V17 mantém histórico, XP e rascunhos de área e volume do banco anterior',()=>{
+ const s=base();
+ delete s.geometryEpoch;
+ s.profile.name='Teste de migração';
+ const select=(key,bank)=>{
+  const d=getDraft(s,key);
+  d.ids=bank.map(q=>q.id);
+  return d;
+ };
+ for(const [key,topic,chapter] of [['14-5',topics.find(t=>t.id==='14-5'),chapters.find(c=>c.id==='14')],['15-3',topics.find(t=>t.id==='15-3'),chapters.find(c=>c.id==='15')]]){
+  const legacy=topic.legacyBanks[0];
+  const completed=select(key,legacy);
+  completed.answers=legacy.map(q=>q.correct);
+  finish(s,key);
+  const bank=chapter.legacyBanks[0];
+  select(chapter.id,bank).answers=[bank[0].correct];
+  s.learned[topic.concepts[0].id]=true;
+ }
+ const updated=clean(JSON.parse(JSON.stringify(s)));
+ assert.equal(updated.profile.name,s.profile.name);
+ assert.deepEqual(updated.learned,s.learned);
+ assert.equal(total(updated),200);
+ for(const key of ['14-5','15-3']){
+  assert.deepEqual(updated.history[key][0].ids,s.history[key][0].ids);
+  assert.equal(updated.history[key][0].hits,10);
+ }
+ for(const key of ['14','15']){
+  assert.deepEqual(updated.drafts[key].ids,s.drafts[key].ids);
+  assert.equal(updated.drafts[key].answers[0],s.drafts[key].answers[0]);
+ }
+});

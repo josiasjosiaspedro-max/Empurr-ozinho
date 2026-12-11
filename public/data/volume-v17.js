@@ -1,3 +1,5 @@
+import {registrarQuestoes} from './bank-v17.js';
+
 // Questões de volume: dificuldade pela estratégia, não pelo tamanho dos números.
 const fmt=n=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2,useGrouping:false}).format(n);
 const pi=3,round=n=>Math.round(n*100)/100;
@@ -18,13 +20,13 @@ function calculationSteps(s,n){
  return [volumeFormula(s),'Área da base: '+expression+' = '+fmt(area)+' cm².','Multiplique pela altura: '+fmt(area)+' × '+h+' = '+fmt(area*h)+(third?' cm³ (antes de dividir por 3).':' cm³.'),...(third?['Divida por 3: '+fmt(area*h)+' ÷ 3 = '+fmt(n)+' cm³.']:[])];
 }
 
-export function volumeQuestion(id,c,d,serial,version=0){
- const seed=hash(id),a=3+seed%7,b=2+(seed>>>8)%6,h=3*(1+(seed>>>16)%4),t=serial+version;
+export function volumeQuestion(id,c,d,serial,version=0,correct=hash(id)%4,attempt=0){
+ const seed=hash(attempt?id+'#'+attempt:id),a=2+seed%11,b=2+(seed>>>8)%6,h=3*(1+(seed>>>16)%4),t=serial+version;
  let parts,subtract=false,prompt, family, hint;
  if(d===0){
   const s=t%2===0?solid('cube',a,a,a):solid('box',a,b,h);parts=[s];family=s.type;
-  const p=s.type==='cube'?['Um dado de madeira','Um bloco cúbico','Uma caixa em forma de cubo'][Math.floor(t/2)%3]:['Uma caixa retangular','Um bloco de madeira','Uma embalagem retangular'][Math.floor(t/2)%3];
-  prompt=p+' tem '+desc(s)+'. '+(t%3===0?'Quantos centímetros cúbicos ocupa?':'Qual é o seu volume?');
+  const p=s.type==='cube'?['Um dado de madeira','Um bloco cúbico','Uma caixa em forma de cubo'][(Math.floor(t/2)+attempt)%3]:['Uma caixa retangular','Um bloco de madeira','Uma embalagem retangular'][(Math.floor(t/2)+attempt)%3];
+  prompt=p+' tem '+desc(s)+'. '+((t+attempt)%3===0?'Quantos centímetros cúbicos ocupa?':'Qual é o seu volume?');
   hint=s.type==='cube'?'Multiplique a aresta três vezes.':'Multiplique comprimento, largura e altura.';
  }else if(d===1){
   const types=['prism','cylinder','cone','pyramid','pyramid'],i=t%5,type=types[i];
@@ -47,7 +49,7 @@ export function volumeQuestion(id,c,d,serial,version=0){
  const s=parts[0];
  const candidates=parts.length===2?[vols[0],vols[1],round(vols[0]+(subtract?1:-1)*vols[1])]:s.type==='cube'?[s.x*s.x,3*s.x,6*s.x*s.x]:s.type==='box'?[s.x*s.y,s.x+s.y+s.h,2*(s.x*s.y+s.x*s.h+s.y*s.h)]:s.type==='prism'?[s.x*s.y*s.h,s.x*s.y/2,s.x*s.h]:s.type==='cylinder'?[round(pi*s.x*s.x),round(2*pi*s.x*s.h),round(answer/3)]:[round(answer*3),round(answer*1.5),round(answer/3)];
  const wrong=[...new Set([...candidates,answer+1,answer+2,answer+3].filter(n=>n>0&&round(n)!==answer).map(n=>fmt(n)+unit))].slice(0,3);
- const correct=seed%4,options=[...wrong];options.splice(correct,0,aText);
+ const options=[...wrong];options.splice(correct,0,aText);
  const steps=[hint,...parts.flatMap((s,i)=>[...(parts.length===2?['Parte '+(i+1)+': '+names[s.type]+'.']:[]),...calculationSteps(s,vols[i])]),parts.length===2?fmt(vols[0])+(subtract?' − ':' + ')+fmt(vols[1])+' = '+aText+'.':'Resposta: '+aText+'.'];
  return {id,topicId:c.topicId,conceptId:c.id,difficulty:levels[d],prompt,displayPrompt:prompt,answer:aText,options,correct,hint,reason:steps.slice(1).join(' '),steps,mistakes:options.map((o,i)=>i===correct?'':'Você marcou '+o+'. '+hint),visual:{kind:'volume-v17',parts,subtract,unit:'cm'},family,expectedVolume:answer};
 }
@@ -56,7 +58,8 @@ export function reviseVolume(chapters,questions){
  t.title='Volumes de sólidos e composições';
  const titles=['Cubo e paralelepípedo','Prismas e cilindros','Cones e pirâmides','Composição de sólidos'];
  const explanations=['O volume mede o espaço ocupado. Cubo: aresta × aresta × aresta. Paralelepípedo: comprimento × largura × altura.','Prisma: área da base × altura do sólido. Se a base é triangular, calcule base × altura do triângulo ÷ 2. Cilindro: π × raio × raio × altura.','Cone e pirâmide ocupam um terço do volume de um cilindro ou prisma com mesma base e altura. Cone: π × raio² × altura ÷ 3. Pirâmide: área da base × altura ÷ 3.','Calcule o volume de cada sólido separadamente. Some os volumes das peças que se unem; subtraia o volume de espaços vazios.'];
- const register=(id,c,d,i,v)=>{const q=volumeQuestion(id,c,d,i,v);questions[id]=q;return q;};
+ const register=registrarQuestoes(questions,volumeQuestion);
+ t.legacyBanks=t.challenges;ch.legacyBanks=[...ch.balancedFinals,...ch.finals];
  const conceptIndex=(d,i,v)=>d===0?0:d===1?((i+v)%5<2?1:2):3;
  for(const [i,c] of t.concepts.entries()){
   c.title=titles[i];c.explain=explanations[i];c.summary=explanations[i];
@@ -64,11 +67,8 @@ export function reviseVolume(chapters,questions){
   c.examples=Array.from({length:3},(_,j)=>register(c.id+'-v17-e'+(j+1),c,d,serial(j),0));
   c.training=Array.from({length:3},(_,j)=>register(c.id+'-v17-p'+(j+1),c,d,serial(j),0));
  }
- t.challenges=Array.from({length:5},(_,v)=>Array.from({length:10},(_,i)=>{const d=i<3?0:i<8?1:2,j=i<3?i:i<8?i-3:i-8;return register(t.id+'-v17-d'+(v+1)+'-q'+(i+1),t.concepts[conceptIndex(d,j,v)],d,j,v);}));
- t.simulation=Array.from({length:40},(_,i)=>{const j=i%10,v=Math.floor(i/10),d=j<3?0:j<8?1:2,k=j<3?j:j<8?j-3:j-8;return register(t.id+'-v17-s-q'+(i+1),t.concepts[conceptIndex(d,k,v)],d,k,v);});
- const replace=(banks,kind)=>banks.map((bank,v)=>bank.map((q,i)=>{if(q.topicId!==t.id)return q;const d=levels.indexOf(q.difficulty);return register(ch.id+'-v17-'+kind+(v+1)+'-q'+(i+1),t.concepts[conceptIndex(d,i,v)],d,i,v);}));
+ t.challenges=Array.from({length:5},(_,v)=>Array.from({length:10},(_,i)=>{const d=i<4?0:i<8?1:2,j=i<4?i:i<8?i-4:i-8;return register(t.id+'-v17-d'+(v+1)+'-q'+(i+1),t.concepts[conceptIndex(d,j,v)],d,j,v,(i+v)%4);}));
+ t.simulation=Array.from({length:40},(_,i)=>{const j=i%10,v=Math.floor(i/10),d=j<4?0:j<8?1:2,k=j<4?j:j<8?j-4:j-8;return register(t.id+'-v17-s-q'+(i+1),t.concepts[conceptIndex(d,k,v)],d,k,v);});
+ const replace=(banks,kind)=>banks.map((bank,v)=>bank.map((q,i)=>{if(q.topicId!==t.id)return q;const d=levels.indexOf(q.difficulty);return register(ch.id+'-v17-'+kind+(v+1)+'-q'+(i+1),t.concepts[conceptIndex(d,i,v)],d,i,v,q.correct);}));
  ch.balancedFinals=replace(ch.balancedFinals,'b');ch.finals=replace(ch.finals,'g');
- // Cubo é uma missão de fundamentos, portanto os seus exercícios não avançam para níveis de composição.
- const cube=ch.topics.find(t=>t.id==='15-2');
- for(const q of Object.values(questions))if(q.topicId===cube.id)q.difficulty='Fácil';
 }

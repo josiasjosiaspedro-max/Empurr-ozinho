@@ -1,7 +1,7 @@
-const SHELL='empurr-app-v17-resolucoes';
+const SHELL='empurr-app-v17-qa1';
 const VIDEO='empurr-video';
-const core=['./','./index.html','./manifest.webmanifest','./manifest.webmanifest?v=13-icone','./style.css','./app.js','./app.js?v=17-resolucoes','./visuals.js',
- './data/geometry-v17.js','./data/volume-v17.js','./data/resolution-v17.js','./data/pedagogy.js','./data/teaching.js','./data/video-durations.js','./data/video-resources.js','./data/catalog.js','./data/engine.js','./data/improvements.js','./data/cloud.js','./data/state.js','./data/icons.js','./data/ch13.js','./data/ch14.js','./data/ch15.js','./data/ch16.js',
+const core=['./','./index.html','./manifest.webmanifest','./manifest.webmanifest?v=13-icone','./style.css','./app.js','./app.js?v=17-qa1','./visuals.js',
+ './data/bank-v17.js','./data/geometry-v17.js','./data/volume-v17.js','./data/resolution-v17.js','./data/pedagogy.js','./data/teaching.js','./data/video-durations.js','./data/video-resources.js','./data/catalog.js','./data/engine.js','./data/improvements.js','./data/cloud.js','./data/state.js','./data/icons.js','./data/ch13.js','./data/ch14.js','./data/ch15.js','./data/ch16.js',
  ...['logo.svg','icon-192.png','icon-512.png','icone-oficial-192-v13.png','icone-oficial-512-v13.png','hero.webp','mascot.webp','mascot-thoughtful.webp','mascot-happy.webp','13.webp','14.webp','15.webp','16.webp','dm-sans.woff2','outfit.woff2'].map(x=>'./assets/'+x),
  ...[6,7,7,6].flatMap((count,c)=>Array.from({length:count},(_,t)=>'./videos/'+(13+c)+'-'+(1+t)+'.webp'))];
 self.addEventListener('install',event=>event.waitUntil(caches.open(SHELL).then(cache=>cache.addAll(core.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting())));

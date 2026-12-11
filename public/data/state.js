@@ -8,8 +8,8 @@ export const makeId=()=>globalThis.crypto?.randomUUID?.() || Date.now().toString
 export const level=xp=>[[2800,'Lenda Matemática'],[2000,'Mestre da Matemática'],[1200,'Especialista'],[600,'Investigador'],[200,'Aprendiz'],[0,'Explorador']].find(([min])=>xp>=min)[1];
 export const status=(xp,done=true)=>!done?['○','Ainda não iniciado','neutral']:xp>=80?['✓','Dominei o conteúdo','green']:xp>=60?['↗','Estou evoluindo','yellow']:xp>=40?['◆','Preciso praticar mais','orange']:['✦','Preciso de um empurrãozinho','red'];
 export function assessment(key){
- if(Object.hasOwn(byTopic,key))return {type:'topic',banks:byTopic[key].challenges,activeBanks:byTopic[key].challenges,title:byTopic[key].title};
- if(Object.hasOwn(byChapter,key))return {type:'final',banks:[...byChapter[key].balancedFinals,...byChapter[key].finals],activeBanks:byChapter[key].balancedFinals,title:byChapter[key].title};
+ if(Object.hasOwn(byTopic,key))return {type:'topic',banks:[...byTopic[key].challenges,...(byTopic[key].legacyBanks||[])],activeBanks:byTopic[key].challenges,title:byTopic[key].title};
+ if(Object.hasOwn(byChapter,key))return {type:'final',banks:[...byChapter[key].balancedFinals,...byChapter[key].finals,...(byChapter[key].legacyBanks||[])],activeBanks:byChapter[key].balancedFinals,title:byChapter[key].title};
  return null;
 }
 export const best=(s,key)=>Math.max(0,...(s.history[key]||[]).filter(a=>a.validated).map(a=>a.xp));
@@ -107,8 +107,7 @@ export function clean(data){
  const s=base(), profile=data.profile;
  s.profile={name:typeof profile.name==='string'?profile.name.trim().slice(0,30):'',avatar:Number.isInteger(profile.avatar)&&profile.avatar>=0&&profile.avatar<avatars.length?profile.avatar:0};
  for(const key of Object.keys(s.prefs))s.prefs[key]=key==='font'?Math.max(0,Math.min(2,Math.floor(Number(data.prefs?.font))||0)):data.prefs?.[key]===true;
- // Reinicialização única dos registros de teste anteriores à v17; perfil e preferências preservados.
- if(data.geometryEpoch!==17)return s;
+ // As tentativas legadas são conferidas nos bancos originais; nunca zerar o perfil ao atualizar.
  const permitted={learned:byConcept,trained:questions,guided:questions,watched:byTopic};
  for(const [key,known] of Object.entries(permitted))
   for(const [id,value] of Object.entries(data[key]||{}))if(Object.hasOwn(known,id)&&value===true)s[key][id]=true;

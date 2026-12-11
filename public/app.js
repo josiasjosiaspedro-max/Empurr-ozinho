@@ -35,8 +35,7 @@ async function syncCloud(initial=false){
  const uid=session.user.id;try{
   if(!navigator.onLine)throw Error('Sem internet');session=await renew(session);remember(session);
   let remote=await fetchProgress(session);if(session?.user.id!==uid)return false;
-  let local=snapshot;
-  if(remote?.progress&&remote.progress.geometryEpoch!==17){const fresh=clean(remote.progress);const progress=local?.progress?.geometryEpoch===17?mergeProgress(fresh,local.progress,true):fresh;local=snapshot={progress,revision:remote.revision,dirty:true,at:Date.now()};s=progress;cacheAccount(uid,snapshot);}
+  const local=snapshot;
   if(!local?.dirty){if(remote&&remote.revision!==local?.revision){s=clean(remote.progress);snapshot={progress:s,revision:remote.revision,dirty:false,at:Date.parse(remote.updated_at)};cacheAccount(uid,snapshot);}else if(!local){s=base();snapshot={progress:s,revision:0,dirty:false,at:0};cacheAccount(uid,snapshot);}}
   else {let progress=remote&&remote.revision!==local.revision?mergeProgress(remote.progress,local.progress,local.at>=Date.parse(remote.updated_at)):clean(local.progress);
    let result=await putProgress(session,progress,remote?.revision||0);

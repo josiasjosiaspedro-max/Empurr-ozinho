@@ -31,8 +31,10 @@ test('quatro capítulos, 26 missões, 107 conceitos e banco-base de 340 questõe
 });
 test('questões com identificadores únicos, enunciados distintos e quatro opções',()=>{
  const all=Object.values(questions);
- assert.equal(all.length,3622);
- assert.equal(new Set(all.map(q=>q.prompt)).size,all.length);
+ assert.equal(all.filter(q=>!q.id.includes("-v17-")).length,3622);
+ assert.equal(all.filter(q=>q.id.includes("-v17-")).length,274);
+ const normalized=q=>q.prompt.normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR');
+ assert.equal(new Set(all.map(normalized)).size,all.length);
  for(const q of all){
   assert.equal(q.options.length,4,q.id);
   assert.equal(new Set(q.options).size,4,q.id);
@@ -43,29 +45,78 @@ test('questões com identificadores únicos, enunciados distintos e quatro opç�
   assert.equal(q.mistakes.filter(Boolean).length,3,q.id);
  }
 });
+// Verificações independentes das fórmulas e rótulos do gerador.
+function areaByTriangles(points){
+ const [x,y]=points[0];
+ return Math.abs(points.slice(1,-1).reduce((sum,[a,b],i)=>{
+  const [c,d]=points[i+2];
+  return sum+(a-x)*(d-y)-(c-x)*(b-y);
+ },0))/2;
+}
+const areaOf=v=>v.radius?3*v.radius**2:areaByTriangles(v.outline)-(v.holes||[]).reduce((n,p)=>n+areaByTriangles(p),0);
+function volumeOf({type,x,y,h}){
+ if(type==='cube')return x**3;
+ if(type==='box')return x*y*h;
+ if(type==='prism')return x*y*h/2;
+ if(type==='cylinder')return 3*x**2*h;
+ if(type==='cone')return x**2*h;
+ if(type==='pyramid')return x*y*h/3;
+ throw Error('Sólido não reconhecido: '+type);
+}
 test('validar as igualdades aritméticas completas usadas nas resoluções',()=>{
  // O analisador lê a explicação exibida, independentemente do cálculo do gerador.
- const arithmetic=/(-?\d+(?:,\d+)?(?:\s*[×+÷−]\s*-?\d+(?:,\d+)?)+)\s*=\s*(-?\d+(?:,\d+)?)(?![\d,]|\d*\/)/g;
+ const number=/-?\d+(?:,\d+)?/;
+ const arithmetic=/((?:\(\s*)*-?\d+(?:,\d+)?(?:\s*\)*\s*[×+÷−]\s*(?:\(\s*)*-?\d+(?:,\d+)?)+\s*\)*)\s*=\s*(-?\d+(?:,\d+)?)(?![\d,]|\d*\/)/g;
  let checked=0;
  function compute(expr){
-  const terms=expr.match(/\d+(?:,\d+)?|[×+÷−]/g);
-  const numbers=terms.map(v=>/^\d/.test(v)?+v.replace(',','.'):v);
-  let running=numbers[0], sum=0, sign=1;
-  for(let i=1;i<numbers.length;i+=2){
-   const op=numbers[i], n=numbers[i+1];
-   if(op==='×')running*=n;
-   else if(op==='÷')running/=n;
-   else {sum+=sign*running;sign=op==='+'?1:-1;running=n;}
+  const tokens=expr.match(/-?\d+(?:,\d+)?|[()×+÷−]/g);
+  let i=0;
+  function factor(){
+   const t=tokens[i++];
+   if(t==='('){
+    const n=sum();
+    assert.equal(tokens[i++],')',expr);
+    return n;
+   }
+   assert(number.test(t||''),expr);
+   return Number(t.replace(',','.'));
   }
-  return sum+sign*running;
+  function product(){
+   let n=factor();
+   while(tokens[i]==='×'||tokens[i]==='÷'){
+    const op=tokens[i++], x=factor();
+    n=op==='×'?n*x:n/x;
+   }
+   return n;
+  }
+  function sum(){
+   let n=product();
+   while(tokens[i]==='+'||tokens[i]==='−'){
+    const op=tokens[i++], x=product();
+    n=op==='+'?n+x:n-x;
+   }
+   return n;
+  }
+  const value=sum();
+  assert.equal(i,tokens.length,expr);
+  return value;
  }
  for(const q of Object.values(questions)){
   for(const m of q.reason.matchAll(arithmetic)){
-   if(q.reason.slice(0,m.index).trim().endsWith('× (')||q.reason.slice(0,m.index).trim().endsWith('('))continue;
    assert.equal(fmt(compute(m[1])),m[2],q.id+' '+q.reason);checked++;
   }
   const v=q.visual, a=parseFloat(q.answer.replace(',','.'));
   if(!v||!Number.isFinite(a))continue;
+  if(v.kind==='geometry-v17'){
+   assert.equal(fmt(areaOf(v))+' '+v.unit+'²',q.answer,q.id);
+   if(v.parts.length)assert.equal(v.parts.reduce((n,p)=>n+areaByTriangles(p),0),areaOf(v),q.id+' decomposição');
+   continue;
+  }
+  if(v.kind==='volume-v17'){
+   const vols=v.parts.map(volumeOf);
+   assert.equal(fmt(vols[0]+(v.subtract?-1:1)*(vols[1]||0))+' cm³',q.answer,q.id);
+   continue;
+  }
   if(q.topicId==='14-4')assert(a%(v.x*v.y/2)===0,q.id);
   if(q.topicId==='14-5')assert.equal(a,v.x*v.y+(v.subtract?-1:1)*v.w*v.h,q.id);
   if(q.topicId==='15-3')assert(a===v.x*v.y*v.z||a===2*v.x*v.y*v.z||a===v.x*v.y*(v.z-1),q.id);
