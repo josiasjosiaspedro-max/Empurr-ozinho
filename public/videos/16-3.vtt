@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:11.000
+Cálculo de probabilidades simples. Explore a missão do começo, com uma explicação e um exemplo por conceito. Acompanhe o raciocínio no seu ritmo.
+
+00:00:11.000 --> 00:00:26.000
+Resultados favoráveis. Um resultado é favorável quando atende ao pedido. Para tirar uma bola azul, cada bola azul é um resultado favorável. Conte apenas os resultados que atendem ao evento.
+
+00:00:26.000 --> 00:00:43.000
+Resultados favoráveis. Yara preparou o jogo do jardim com 8 bolas azuis, 4 verdes e 5 amarelas. Cada bola tem a mesma chance. Para tirar uma azul, quantas bolas favorecem o evento? Pense antes de avançar.
+
+00:00:43.000 --> 00:00:59.000
+Resultados favoráveis. Favoráveis: 8. Total: 8 + 4 + 5 = 17. Resposta: 8
+
+00:00:59.000 --> 00:01:14.000
+Total de resultados possíveis. Num sorteio de uma bola, cada bola é um resultado elementar, mesmo quando duas são da mesma cor. Some as quantidades de todas as cores para achar o total.
+
+00:01:14.000 --> 00:01:32.000
+Total de resultados possíveis. Otávio preparou o jogo do estandarte com 10 bolas azuis, 4 verdes e 7 amarelas. Cada bola tem a mesma chance. Para tirar uma azul, quantos resultados elementares são possíveis? Pense antes de avançar.
+
+00:01:32.000 --> 00:01:48.000
+Total de resultados possíveis. Favoráveis: 10. Total: 10 + 4 + 7 = 21. Resposta: 21
+
+00:01:48.000 --> 00:02:05.000
+Experimentos equiprováveis. Se cada resultado elementar tem a mesma chance, divida a quantidade favorável pela quantidade total. P = f ÷ t. f é a quantidade favorável e t é a quantidade total, com chances iguais.
+
+00:02:05.000 --> 00:02:22.000
+Experimentos equiprováveis. Gabi preparou o jogo do galpão com 11 bolas azuis, 4 verdes e 9 amarelas. Cada bola tem a mesma chance. Para tirar uma azul, qual fração descreve a chance? Pense antes de avançar.
+
+00:02:22.000 --> 00:02:38.000
+Experimentos equiprováveis. Favoráveis: 11. Total: 11 + 4 + 9 = 24. A chance é 11/24. Resposta: 11/24
+
+00:02:38.000 --> 00:02:59.000
+Experimentos com moedas. Uma moeda equilibrada tem duas faces. Cada lançamento tem duas saídas com a mesma chance. Num par de lançamentos, liste os resultados em ordem. Uma moeda: cara ou coroa, cada uma com chance de 1/2. Duas moedas: quatro pares equiprováveis.
+
+00:02:59.000 --> 00:03:15.000
+Experimentos com moedas. Uma equipe precisa justificar o cartão «sair cara nos dois lançamentos independentes». Qual fração representa a chance? Considere moedas equilibradas. Pense antes de avançar.
+
+00:03:15.000 --> 00:03:33.000
+Experimentos com moedas. Uma moeda: cara ou coroa, cada uma com chance de 1/2. Duas moedas: quatro pares equiprováveis. No caso “sair cara nos dois lançamentos independentes”, a resposta é “1/4”. Resposta: 1/4
+
+00:03:33.000 --> 00:03:50.000
+Experimentos com dados. Um dado comum equilibrado tem seis faces numeradas de 1 a 6. Liste as faces que satisfazem o pedido e compare com o total de seis. P de um evento no dado comum = faces favoráveis ÷ 6.
+
+00:03:50.000 --> 00:04:04.000
+Experimentos com dados. Para montar um jogo, Sara analisa «sair o número 2». Qual é a probabilidade no lançamento de um dado comum equilibrado? Pense antes de avançar.
+
+00:04:04.000 --> 00:04:20.000
+Experimentos com dados. P de um evento no dado comum = faces favoráveis ÷ 6. No caso “sair o número 2”, a resposta é “1/6”. Resposta: 1/6
+
+00:04:20.000 --> 00:04:38.000
+Sorteios de objetos. Conte todos os objetos da coleção. Conte separados os que têm a propriedade procurada. Faça a fração favoráveis sobre total. Um sorteio justo usa uma chance igual para cada objeto. Divida favoráveis pelo total.
+
+00:04:38.000 --> 00:04:55.000
+Sorteios de objetos. Téo preparou o jogo do jardim com 8 bolas azuis, 9 verdes e 7 amarelas. Cada bola tem a mesma chance. Para tirar uma azul, qual fração representa tirar uma bola favorável? Pense antes de avançar.
+
+00:04:55.000 --> 00:05:11.000
+Sorteios de objetos. Favoráveis: 8. Total: 8 + 9 + 7 = 24. A chance é 8/24. Resposta: 8/24
+
+00:05:11.000 --> 00:05:24.000
+Cálculo de probabilidades simples. Volte à missão e experimente as atividades de treino para colocar as ideias em prática. Um pequeno empurrão para grandes aprendizagens!
