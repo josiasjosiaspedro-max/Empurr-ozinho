@@ -48,7 +48,24 @@ export function boxNet(x,y,z){
  const blocks=[[l,t,w,h],[l+w,t,d,h],[l+w+d,t,w,h],[l+2*w+d,t,d,h],[l,t-d,w,d],[l,t+h,w,d]];
  return svg('Planificação de caixa '+x+' por '+y+' por '+z,blocks.map(([a,b,c,d],i)=>'<rect x="'+a+'" y="'+b+'" width="'+c+'" height="'+d+'" fill="'+['#c9b5f9','#e0d3ff','#c9b5f9','#e0d3ff','#b299ec','#b299ec'][i]+'" stroke="#7648d4" stroke-width="1.5"/>').join(''));
 }
+
+function geometryV17(v){
+ const unit=v.unit,fill='#ded1ff',stroke='#7950c8';
+ if(v.radius){const r=70;return svg('Círculo de raio '+v.radius+' '+unit,'<circle cx="180" cy="99" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/><path d="M180 99H250" stroke="'+stroke+'" stroke-width="1.7"/><circle cx="180" cy="99" r="3" fill="'+stroke+'"/>'+txt(215,90,label(v.radius,unit)));}
+ const xs=v.outline.map(p=>p[0]),ys=v.outline.map(p=>p[1]),minX=Math.min(...xs),minY=Math.min(...ys);
+ const {scale}=fitDimensions(Math.max(...xs)-minX,Math.max(...ys)-minY,210,132);
+ const ox=(360-(Math.max(...xs)-minX)*scale)/2-minX*scale,oy=(216-(Math.max(...ys)-minY)*scale)/2-minY*scale;
+ const X=x=>ox+x*scale,Y=y=>oy+y*scale;
+ const path=p=>'M'+p.map(([x,y])=>X(x)+' '+Y(y)).join('L')+'Z';
+ let body='<path d="'+path(v.outline)+(v.holes||[]).map(path).join('')+'" fill="'+fill+'" fill-rule="evenodd" stroke="'+stroke+'" stroke-width="2" stroke-linejoin="round"/>';
+ if(v.reveal)body=v.parts.map((p,i)=>'<path d="'+path(p)+'" fill="'+['#d9c8ff','#a6e5ce','#ffe1a3','#b5ddfa'][i%4]+'" stroke="'+stroke+'" stroke-width="1.5"/>').join('')+'<path d="'+path(v.outline)+(v.holes||[]).map(path).join('')+'" fill="none" stroke="'+stroke+'" stroke-width="2"/>';
+ if(v.height){const [a,b,c,d]=v.height,m=Math.min(9,scale);body+='<path d="M'+X(a)+' '+Y(b)+'L'+X(c)+' '+Y(d)+'m0 -'+m+'h'+m+'v'+m+'" fill="none" stroke="'+stroke+'" stroke-dasharray="4 3"/>';}
+ for(const l of v.labels){const x=X(l.x),y=Y(l.y),t=label(l.n,unit);if(l.anchor==='left')body+=txt(x-8,y+4,t,'style="text-anchor:end"');else if(l.anchor==='right'||l.anchor==='height')body+=txt(x+8,y+4,t,'style="text-anchor:start"');else body+=txt(x,y+(l.anchor==='top'?-8:17),t);}
+ return svg('Figura geométrica com medidas em '+unit,body);
+}
+
 export function visual(v){
+ if(v?.kind==='geometry-v17')return geometryV17(v);
  if(!v)return '';
  const {kind,x,y,z}=v;
  if(kind==='rect'||kind==='grid')return rectangle(x,y,v.unit,kind==='grid',z||0);
