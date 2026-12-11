@@ -1,0 +1,58 @@
+name: Renovar cache do ícone
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/renovar-icone.yml']
+permissions:
+  contents: write
+jobs:
+  renovar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Atualizar endereços dos ícones e cache
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path('public')
+          for size in (192,512):
+              src=p/'assets'/f'icon-{size}.png'
+              (p/'assets'/f'icone-oficial-{size}-v13.png').write_bytes(src.read_bytes())
+          a=p/'app.js'
+          s=a.read_text().replace('./assets/logo.svg','./assets/icone-oficial-192-v13.png')
+          s=s.replace("navigator.serviceWorker.register('./sw.js').catch(()=>{});","navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});")
+          a.write_text(s)
+          m=p/'manifest.webmanifest'
+          obj=json.loads(m.read_text())
+          for icon in obj['icons']:
+              size=icon['sizes'].split('x')[0]
+              icon['src']=f'./assets/icone-oficial-{size}-v13.png'
+          m.write_text(json.dumps(obj,ensure_ascii=False))
+          h=p/'index.html'
+          s=h.read_text().replace('./assets/logo.svg','./assets/icone-oficial-192-v13.png').replace('type="image/svg+xml"','type="image/png"').replace('./assets/icon-192.png','./assets/icone-oficial-192-v13.png').replace('./manifest.webmanifest','./manifest.webmanifest?v=13-icone').replace('./app.js','./app.js?v=13-icone')
+          h.write_text(s)
+          w=p/'sw.js'
+          s=w.read_text().replace("empurr-app-v10","empurr-app-v11")
+          s=s.replace("'./manifest.webmanifest','./style.css','./app.js'","'./manifest.webmanifest','./manifest.webmanifest?v=13-icone','./style.css','./app.js','./app.js?v=13-icone'")
+          s=s.replace("'logo.svg','icon-192.png','icon-512.png'","'logo.svg','icon-192.png','icon-512.png','icone-oficial-192-v13.png','icone-oficial-512-v13.png'")
+          s=s.replace("const cache=await caches.open(SHELL), stored=await cache.match(req);","""const cache=await caches.open(SHELL);
+             if(req.mode==='navigate'||url.pathname.endsWith('/app.js')||url.pathname.endsWith('/manifest.webmanifest')){
+              try{const fresh=await fetch(req,{cache:'no-cache'});if(fresh.ok){await cache.put(req,fresh.clone());return fresh;}}catch{}
+             }
+             const stored=await cache.match(req);""")
+          w.write_text(s)
+          PY
+          node --check public/app.js
+          node --check public/sw.js
+          npm test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public
+          git commit -m "Corrige atualização do ícone em navegadores com cache antigo"
+          git push origin HEAD:main
