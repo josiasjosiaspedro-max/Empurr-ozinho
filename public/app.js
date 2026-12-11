@@ -1,4 +1,4 @@
-import {storedSession,accountSnapshot,remember,cacheAccount,removeAccountCache,authenticate,renew,logout,fetchProgress,putProgress,mergeProgress} from './data/cloud.js';
+import {storedSession,accountSnapshot,remember,cacheAccount,removeAccountCache,authenticate,renew,logout,fetchProgress,putProgress,mergeProgress,access,authenticateKey} from './data/cloud.js';
 import {optionOrder,latestPercent,adaptiveQuestion} from './data/improvements.js';
 import {chapters,topics,concepts,byChapter,byTopic,byConcept,questions} from './data/catalog.js';
 import {durations} from './data/video-durations.js';
@@ -44,12 +44,33 @@ async function syncCloud(initial=false){
    else{snapshot={...snapshot,revision:result.revision,progress:mergeProgress(progress,snapshot.progress,true)};s=clean(snapshot.progress);cacheAccount(uid,snapshot);syncAgain=true;}
   }
   syncStatus='Sincronizado';ready=true;return true;
- }catch(e){syncStatus='Sem sincronização · salvo no aparelho';if(initial&&snapshot){ready=true;}if(!snapshot&&initial)syncStatus='Não foi possível carregar a conta. Tente novamente.';return false;}
+ }catch(e){if(session?.kind==='key'&&e.status===401){remember(null);session=null;ready=false;authMessage='Chave desativada ou substituída. Procure seu professor.';render();return false;}syncStatus='Sem sincronização · salvo no aparelho';if(initial&&snapshot){ready=true;}if(!snapshot&&initial)syncStatus='Não foi possível carregar a conta. Tente novamente.';return false;}
  finally{syncing=false;updateSync();if(syncAgain){syncAgain=false;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncCloud(),700);}}
 }
-let authMode='login',authBusy=false,authMessage='';
-function authScreen(){root.innerHTML=`<main id="main" class="auth-page"><section class="auth-card panel"><img src="./assets/logo.svg" width="64" height="64" alt=""><h1>Empurrãozinho</h1><p>Entre na sua conta para continuar sua aventura em qualquer aparelho.</p>${session?`<p role="status">${E(syncStatus)}</p>${button('auth-retry','Tentar novamente')}${button('auth-signout','Usar outra conta','button secondary')}`:`<div class="auth-tabs"><button class="button ${authMode==='login'?'primary':'secondary'}" data-action="auth-login">Entrar</button><button class="button ${authMode==='signup'?'primary':'secondary'}" data-action="auth-signup">Criar conta</button></div><form id="auth-form"><label>E-mail do estudante ou responsável<input name="email" type="email" autocomplete="email" required></label><label>Senha<input name="password" type="password" minlength="8" autocomplete="${authMode==='signup'?'new-password':'current-password'}" required></label><button class="button primary" type="submit" ${authBusy?'disabled':''}>${authBusy?'Conectando…':authMode==='signup'?'Criar minha conta':'Entrar na aventura'}</button><p class="auth-notice" role="status">${E(authMessage)}</p></form><small>Se você é menor de idade, peça ajuda ao seu responsável. Use apenas o e-mail necessário para acessar sua conta.</small>`}</section></main>`;}
-async function openAccount(){ready=false;snapshot=accountSnapshot(session.user.id);s=snapshot?clean(snapshot.progress):base();activeRoute='';render();await syncCloud(true);if(ready){location.hash='';render();if(!s.profile.name)profile(true);}else render();}
+let authMode='key',authBusy=false,authMessage='',adminSession=null,adminRows=[],adminCode='',adminMessage='',adminFilter='';
+const studentName=()=>String(session?.user.name||s.profile.name||'Explorador').trim().split(/\s+/)[0]||'Explorador';
+function authScreen(){root.innerHTML=`<main id="main" class="auth-page"><section class="auth-card panel"><img src="./assets/logo.svg" width="80" height="80" alt=""><h1>Empurrãozinho</h1><p>Pequenos passos, grandes conquistas!</p>${session?`<p role="status">${E(syncStatus)}</p>${button('auth-retry','Tentar novamente')}${button('auth-signout','Usar outra conta','button secondary')}`:`<form id="auth-form">${authMode==='key'?'<label>Minha chave de acesso<input name="code" type="password" required autocomplete="current-password" autocapitalize="characters" placeholder="EMP-…"></label>':'<label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label>'}<button class="button primary" type="submit" ${authBusy?'disabled':''}>${authBusy?'Conectando…':authMode==='key'?'Começar minha aventura':'Entrar'}</button><p class="auth-notice" role="status">${E(authMessage)}</p></form>${authMode==='key'?'<small>Esqueceu sua chave? Procure seu professor.</small><button class="button subtle" data-action="auth-admin">Área do administrador</button><button class="button subtle" data-action="auth-legacy">Conta antiga</button>':'<button class="button secondary" data-action="auth-key">Voltar ao acesso por chave</button>'}`}</section></main>`;}
+async function adminCall(action,data={}){adminSession=await renew(adminSession);return access(action,data,adminSession.access_token);}
+async function adminRefresh(){adminRows=await adminCall('admin-list');}
+function adminScreen(){
+ const visible=adminRows.filter(r=>(r.name+' '+r.class_name).toLocaleLowerCase('pt-BR').includes(adminFilter.toLocaleLowerCase('pt-BR')));
+ root.innerHTML=`<main id="main" class="content admin-page"><header class="section-heading"><div><h1>Área do administrador</h1><p>Gerencie os estudantes e acompanhe a aprendizagem.</p></div>${button('admin-exit','Sair','button secondary')}</header>
+ <div class="stats-grid">${metric('Estudantes',adminRows.length,'flag')}${metric('Ativos',adminRows.filter(r=>r.active).length,'check')}</div>
+ <section class="panel"><h2>Cadastrar estudante</h2><form id="admin-form" class="admin-form"><label>Nome<input name="name" required maxlength="120"></label><label>Turma<input name="class_name" maxlength="60"></label><button class="button primary" type="submit">Gerar chave</button></form><p role="status">${E(adminMessage)}</p>${adminCode?`<div class="admin-key"><strong>Copie e entregue somente ao estudante:</strong><output>${E(adminCode)}</output>${button('admin-copy','Copiar chave','button primary')}${button('admin-hide','Ocultar','button secondary')}</div>`:''}</section>
+ <section class="panel"><h2>Estudantes</h2><form id="admin-filter" class="admin-form"><label>Buscar nome ou turma<input name="filter" value="${E(adminFilter)}"></label><button class="button secondary" type="submit">Buscar</button></form>
+ <div class="admin-list">${visible.map(r=>{const state=clean(r.progress);return `<article class="admin-student"><div><h3>${E(r.name)}</h3><p>${E(r.class_name||'Sem turma')} · ${r.active?'Ativo':'Bloqueado'} · ${total(state)} XP · ${completion(state)}% estudado · ${missionCount(state)} missões</p></div><div class="row wrap">${button('admin-edit','Editar','button secondary','','data-id="'+E(r.id)+'"')}${button('admin-rotate','Nova chave','button secondary','','data-id="'+E(r.id)+'"')}${button('admin-toggle',r.active?'Bloquear':'Reativar','button secondary','','data-id="'+E(r.id)+'"')}</div></article>`;}).join('')||'<p>Nenhum estudante encontrado.</p>'}</div></section></main>`;
+}
+async function adminAction(action,id){const r=adminRows.find(x=>x.id===id);try{
+ if(action==='admin-exit'){try{await logout(adminSession);}catch{}adminSession=null;adminRows=[];adminCode='';authMode='key';render();return;}
+ if(action==='admin-copy'){await navigator.clipboard.writeText(adminCode);toast('Chave copiada.');return;}
+ if(action==='admin-hide'){adminCode='';render();return;}
+ if(!r)return;
+ if(action==='admin-edit'){const name=prompt('Nome do estudante',r.name);if(name===null)return;const class_name=prompt('Turma',r.class_name);if(class_name===null)return;await adminCall('admin-edit',{id,name,class_name});}
+ if(action==='admin-rotate'){if(!confirm('Substituir a chave? A anterior deixará de funcionar.'))return;adminCode=(await adminCall('admin-rotate',{id})).code;}
+ if(action==='admin-toggle'){if(!confirm(r.active?'Bloquear acesso?':'Reativar e gerar nova chave?'))return;await adminCall('admin-active',{id,active:!r.active});if(!r.active)adminCode=(await adminCall('admin-rotate',{id})).code;}
+ await adminRefresh();adminMessage='Alteração salva.';render();
+ }catch(e){adminMessage=e.message;render();}}
+async function openAccount(){ready=false;snapshot=accountSnapshot(session.user.id);s=snapshot?clean(snapshot.progress):base();activeRoute='';render();await syncCloud(true);if(ready){if(session.kind==='key'&&!s.profile.name){s.profile.name=session.user.name.slice(0,30);persist();}location.hash='';render();if(!s.profile.name)profile(true);}else render();}
 async function signOut(){if(syncing){toast('A sincronização está em andamento. Tente novamente.');return;}if(session&&snapshot?.dirty&&!(await syncCloud())){toast('Conecte-se para salvar seu progresso antes de sair.');return;}if(session){try{await logout(session);}catch{}removeAccountCache(session.user.id);}remember(null);session=null;snapshot=null;ready=false;s=base();dialog.close();location.hash='';render();}
 
 function toast(text){const el=document.querySelector('#toast');el.textContent=text;el.classList.add('show');clearTimeout(notice);notice=setTimeout(()=>el.classList.remove('show'),3400);}
@@ -84,7 +105,7 @@ function home(){
  const xp=total(s), won=badges(s).filter(x=>x[1]).length;
  return `<section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-stars" aria-hidden="true">✧<span>✦</span><i>·</i></div><div class="hero-copy">
  <span class="hero-label">${I('spark',15)} AVENTURA DE MATEMÁTICA · 6º ANO</span>
- <h1>Olá, ${E(s.profile.name||'explorador')}!</h1><p>Um pequeno empurrão para<br class="hero-break"> grandes aprendizagens!</p>
+ <h1>Boas-vindas, ${E(studentName())}! 🎉</h1><p>${xp>0?'Que bom ter você de volta! Vamos conquistar novos desafios.':'Sua aventura começa aqui! Vamos aprender e conquistar novos desafios.'}</p>
  ${button('continue','Continuar estudando '+I('arrow',19),'button hero-button','play')}</div><span class="hero-caption">✦ Empurrão</span></section>
  <div class="home-stats">
  <a href="#jornada" class="mini-stat"><span class="mini-icon amber">${I('bolt',22)}</span><div><small>XP da jornada</small><b>${num(xp)} <span>/ 3.400 XP</span></b></div></a>
@@ -150,7 +171,7 @@ function feedback(q,a,where){
  const right=a===q.correct, success=['Parabéns! Você conseguiu!','Excelente raciocínio!','Você está ficando fera!','Mais um desafio superado!','Seu esforço está dando resultado!','Você evoluiu mais um pouquinho!'];
  const fail=['Quase lá! Vamos entender juntos?','Errar também faz parte da aprendizagem!','Que tal um empurrãozinho?','Boa tentativa! Vamos descobrir outro caminho?'];
  const index=q.prompt.length;
- return `<div class="feedback ${right?'good':'try'}" role="status"><div class="feedback-body"><h3>${I(right?'check':'bulb',22)} ${right?success[index%success.length]:fail[index%fail.length]}${right&&where==='topic'?' · +10 XP':''}</h3><p>${q.reason}</p>${!right?`<p><b>Resposta correta:</b> ${E(q.answer)}.</p><p>${E(q.mistakes[a])}</p>${where==='training'?`<details><summary>Meu empurrãozinho: outro caminho</summary><ol>${q.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol><p>${E(byConcept[q.conceptId].summary)}</p></details>`:''}`:''}</div>${button('speak-feedback','<span class="sr-only">Ouvir correção</span>','icon-only','volume','title="Ouvir correção"')}</div>`;
+ return `<div class="feedback ${right?'good':'try'}" role="status"><div class="feedback-body"><h3>${I(right?'check':'bulb',22)} ${E(studentName())}, ${right?success[index%success.length]:fail[index%fail.length]}${right&&where==='topic'?' · +10 XP':''}</h3><p>${q.reason}</p>${!right?`<p><b>Resposta correta:</b> ${E(q.answer)}.</p><p>${E(q.mistakes[a])}</p>${where==='training'?`<details><summary>Meu empurrãozinho: outro caminho</summary><ol>${q.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol><p>${E(byConcept[q.conceptId].summary)}</p></details>`:''}`:''}</div>${button('speak-feedback','<span class="sr-only">Ouvir correção</span>','icon-only','volume','title="Ouvir correção"')}</div>`;
 }
 function questionBlock(q,a,opts={}){
  return `<div class="section-heading question-heading"><h2 class="question-text" id="q-text" tabindex="-1">${E(q.prompt)}</h2>${button('speak','<span class="sr-only">Ouvir enunciado</span>','icon-only','volume','data-read="q-text" title="Ouvir enunciado"')}</div>${q.visual?visual(q.visual):''}${choices(q,a,opts.action||'select',opts.locked)}`;
@@ -221,6 +242,7 @@ function resultPage(key,id){
  return `${back(t?topicPath(t,'performance'):ch?'capitulo/'+key:'simulados','Voltar')}${banner('trophy','RESULTADO',r.type==='sim'?'Simulado concluído':r.type==='final'?'Grande Desafio concluído':'Desafio concluído',t?.title||ch?.title||'Prática extra')}
  <div class="stats-grid">${r.type==='sim'?'':metric(r.validated?'XP conquistado':'XP equivalente de revisão',`${r.xp} / ${r.ids.length*10}`,'bolt')}${metric('Acertos',r.hits+' / '+r.ids.length,'check')}${metric('Erros',wrong.length,'pencil')}${metric(r.type==='final'?'Nota': 'Desempenho',r.type==='final'?(r.hits/2).toLocaleString('pt-BR')+' / 10':pct+'%','chart')}</div>
  <div class="result-line">${tag(st[0]+' '+st[1],st[2])}${tag(pct+'% de acertos')}${r.validated||r.type==='sim'?'':tag('Revisão · sem alteração no XP do mapa')}</div>
+ <section class="panel reward-panel"><h2>${pct>=80?'Parabéns':'Continue avançando'}, ${E(studentName())}! ${pct>=80?'🏆':'🌟'}</h2><p>${pct>=80?'Você brilhou nesta atividade!':'Cada tentativa faz você crescer.'} ${r.validated?'Seu resultado: '+r.xp+' XP.':'Veja o que aprendeu nesta tentativa.'}</p></section>
  ${mascot(pct>=80?'Seu esforço está aparecendo! Confira a correção e escolha a próxima missão.':'Vamos revisar os conceitos em que você encontrou dificuldades e tentar de novo quando quiser.',pct>=80?'happy':'thoughtful')}
  <div class="dashboard-grid">${breakdown(r,r.type==='topic'?'conceptId':'topicId',r.type==='topic'?'Por conceito':'Por tópico')}${breakdown(r,'difficulty','Por dificuldade')}</div>
  ${r.type!=='topic'?breakdown(r,'conceptId','Por conceito'):''}
@@ -296,8 +318,8 @@ function helpView(){
 }
 function medalView(){
  const entries=badges(s);
- return `${banner('medal','CONQUISTAS','Minhas medalhas',`${entries.filter(x=>x[1]).length} de ${entries.length} conquistas registradas.`)}
- <div class="medal-grid">${entries.map(([name,got,ic])=>`<article class="panel medal-card ${got?'earned':''}"><span class="heading-symbol">${I(got?ic:'lock',30)}</span><h3>${name}</h3><small>${got?'Conquistada':'A conquistar'}</small></article>`).join('')}</div>`;
+ return `${banner('medal','CONQUISTAS','Minhas medalhas',`${E(studentName())}, você conquistou ${entries.filter(x=>x[1]).length} de ${entries.length} medalhas!`)}
+ <div class="medal-grid">${entries.map(([name,got,ic])=>`<article class="panel medal-card ${got?'earned':''}"><span class="heading-symbol">${I(got?ic:'lock',30)}</span><h3>${name}</h3><small>${got?'Conquistada por '+E(studentName()):'A conquistar'}</small></article>`).join('')}</div>`;
 }
 function simBank(form){
  const data=new FormData(form), mode=data.get('mode');
@@ -399,7 +421,7 @@ function defaultResume(t,c,tab){
  return {topicId:t.id,conceptId:c.id,tab,ex:0,pr:0,step:0,selected:null,checked:null,hint:false,guideChoice:null,guideHelp:null};
 }
 function render(){
- if(!session||!ready){authScreen();return;}
+ if(adminSession){adminScreen();return;}if(!session||!ready){authScreen();return;}
  const hash=location.hash;
  let [page,key,sub,fourth]=selectedRoute();
  const changed=activeRoute!==hash;
@@ -457,9 +479,12 @@ function resumeStudy(){
  go(topicPath(t,r?.tab||'learn',c));
 }
 function deliverRun(key){
+ const oldXP=total(s), oldLevel=level(oldXP), oldBadges=new Set(badges(s).filter(x=>x[1]).map(x=>x[0]));
  const r=finish(s,key);
  if(!r)return;
  persist();
+ const gained=total(s)-oldXP, newMedals=badges(s).filter(x=>x[1]&&!oldBadges.has(x[0])).map(x=>x[0]);
+ if(newMedals.length)toast('Parabéns, '+studentName()+'! Nova medalha: '+newMedals.join(', '));else if(level(total(s))!==oldLevel)toast(studentName()+', você subiu de nível! '+level(total(s)));else if(gained>0)toast('Muito bem, '+studentName()+'! +'+gained+' XP!');
  if(r.hits/r.ids.length>=.8)sound();
  if(r.hits/r.ids.length>=.8&&!s.prefs.reduce){
   const sparks=document.createElement('div');sparks.setAttribute('aria-hidden','true');sparks.className='confetti';
@@ -476,8 +501,10 @@ document.addEventListener('click', async event=>{
  const route=selectedRoute(), d=s.drafts[key||route[1]];
  const c=byConcept[s.resume?.conceptId], t=byTopic[s.resume?.topicId];
  switch(action){
- case 'auth-login': authMode='login';authMessage='';render();break;
- case 'auth-signup': authMode='signup';authMessage='';render();break;
+ case 'auth-key': authMode='key';authMessage='';render();break;
+ case 'auth-admin': authMode='admin';authMessage='';render();break;
+ case 'auth-legacy': authMode='legacy';authMessage='';render();break;
+ case 'admin-exit': case 'admin-copy': case 'admin-hide': case 'admin-edit': case 'admin-rotate': case 'admin-toggle': await adminAction(action,id);break;
  case 'auth-retry': if(session)await openAccount();break;
  case 'auth-signout': await signOut();break;
  case 'cloud-sync': {const ok=await syncCloud();dialog.close();render();toast(ok?'Progresso sincronizado.':'Não foi possível sincronizar agora.');break;}
@@ -488,7 +515,7 @@ document.addEventListener('click', async event=>{
  }
  case 'report': printReport();break;
  case 'mini-game': {const g=games[key];openModal('Minijogo',`<p>${g.goal}</p>${widget(g.kind)}<p id="game-feedback" role="status"></p>${button('mini-check','Conferir objetivo','button primary','check',`data-key="${key}"`)}`);break;}
- case 'mini-check': {const g=games[key],ok=g.test(dialog.querySelector('.lab'));dialog.querySelector('#game-feedback').textContent=ok?'Parabéns! Objetivo alcançado!':'Tente novamente. '+g.hint;if(ok)sound();break;}
+ case 'mini-check': {const g=games[key],ok=g.test(dialog.querySelector('.lab'));dialog.querySelector('#game-feedback').textContent=ok?'Parabéns, '+studentName()+'! Objetivo alcançado!':'Tente novamente. '+g.hint;if(ok)sound();break;}
  case 'adaptive-start': {
   const cc=byConcept[concept],tt=byTopic[cc.topicId];
   adaptive={conceptId:concept,level:0,used:[],selected:null,checked:null,q:adaptiveQuestion(tt,cc,0)};adaptiveView();break;
@@ -634,7 +661,12 @@ dialog.addEventListener('click',e=>{
 });
 document.addEventListener('submit',async e=>{
  const form=e.target;
- if(form.id==='auth-form'){e.preventDefault();if(authBusy)return;const data=new FormData(form);authBusy=true;form.querySelector('button[type=submit]').disabled=true;try{session=await authenticate(data.get('email').trim(),data.get('password'),authMode==='signup');if(session){remember(session);authBusy=false;await openAccount();return;}authMode='login';authMessage='Confira o e-mail de confirmação e depois entre com sua senha.';}catch(err){authMessage=err.status===400||err.status===422?'Confira o e-mail, a senha ou a confirmação do cadastro.':err.status===429?'Muitas tentativas. Tente mais tarde.':'Não foi possível conectar. Verifique sua internet.';}finally{authBusy=false;render();}return;}
+ if(form.id==='auth-form'){e.preventDefault();if(authBusy)return;const data=new FormData(form);authBusy=true;form.querySelector('button[type=submit]').disabled=true;try{
+  if(authMode==='admin'){const candidate=await authenticate(data.get('email').trim(),data.get('password'));adminSession=candidate;try{await adminRefresh();}catch(e){adminSession=null;throw e;}authMessage='';}
+  else{session=authMode==='key'?await authenticateKey(data.get('code')):await authenticate(data.get('email').trim(),data.get('password'));if(!session)throw Error('Acesso inválido.');remember(session);authBusy=false;await openAccount();return;}
+ }catch(err){authMessage=err.status===429?'Muitas tentativas. Tente mais tarde.':err.status===403?'Acesso administrativo não autorizado.':err.status===401||err.status===400?'Confira sua chave ou credenciais.':'Não foi possível conectar. Verifique sua internet.';}finally{authBusy=false;render();}return;}
+ if(form.id==='admin-form'){e.preventDefault();const d=new FormData(form);form.querySelector('button').disabled=true;try{const r=await adminCall('admin-create',{name:d.get('name'),class_name:d.get('class_name')});adminCode=r.code;await adminRefresh();adminMessage='Estudante cadastrado.';}catch(err){adminMessage=err.message;}render();return;}
+ if(form.id==='admin-filter'){e.preventDefault();adminFilter=String(new FormData(form).get('filter'));render();return;}
  if(form.id==='profile-form'){
   e.preventDefault();const data=new FormData(form), name=data.get('name').trim();
   if(!name){toast('Digite um nome ou apelido.');return;}
