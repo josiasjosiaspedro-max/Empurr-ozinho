@@ -25,9 +25,9 @@ const makeSimple=(type,a,b,variant)=>{
   prompt=variant%3===2?context[2]+' tem forma de paralelogramo, com base de '+x+' '+unit+' e altura de '+y+' '+unit+'. Que área ocupa?':'Calcule a área do paralelogramo de base '+x+' '+unit+' e altura perpendicular '+y+' '+unit+'.';
   formula=x+' × '+y;hint='Use a base e a altura perpendicular, não o lado inclinado.';wrong=[answer/2,x+y,2*answer];
  }else{
-  const r=2+a%8;answer=round(3.14*r*r);
-  v=geometry([],[],[],unit,{radius:r});prompt=context[3]+' circular tem raio de '+r+' '+unit+'. Qual é a área? Use π = 3,14.';
-  formula='3,14 × '+r+' × '+r;hint='Multiplique π pelo raio e novamente pelo raio.';wrong=[round(3.14*r),round(2*3.14*r),round(4*answer)];
+  const r=2+a%8;answer=round(3*r*r);
+  v=geometry([],[],[],unit,{radius:r});prompt=context[3]+' circular tem raio de '+r+' '+unit+'. Qual é a área? Use π = 3.';
+  formula='3 × '+r+' × '+r;hint='Multiplique π pelo raio e novamente pelo raio.';wrong=[round(3*r),round(2*3*r),round(4*answer)];
  }
  return {visual:v,answer,prompt,unit:u,hint,wrong,steps:[hint,formula+' = '+fmt(answer)+' '+u,'A área é '+fmt(answer)+' '+u+'.'],family:'simples-'+type};
 };
