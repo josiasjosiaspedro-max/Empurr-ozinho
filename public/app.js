@@ -1,7 +1,7 @@
 import {storedSession,accountSnapshot,remember,cacheAccount,removeAccountCache,authenticate,renew,logout,fetchProgress,putProgress,mergeProgress,access,authenticateKey} from './data/cloud.js';
 import {optionOrder,latestPercent,adaptiveQuestion} from './data/improvements.js';
 import {chapters,topics,concepts,byChapter,byTopic,byConcept,questions} from './data/catalog.js';
-import {teachingFor} from './data/teaching.js';
+import {teachingFor,teachingVisualFor} from './data/teaching.js';
 import {referenceFor} from './data/video-resources.js';
 import {icon as I} from './data/icons.js';
 import {esc as E,visual,widget,labAction,labRange} from './visuals.js';
@@ -133,7 +133,7 @@ function chapterPage(ch,summary=false){
  <section class="panel"><h2>Minijogo da região</h2><p>Explore, experimente e confira sua resposta sem alterar o XP.</p>${button('mini-game','Jogar agora','button secondary','spark',`data-key="${ch.id}"`)}</section><section class="final-banner"><span class="heading-symbol">${I('trophy',27)}</span><div><h2>Grande Desafio</h2><p>20 questões · até 200 XP · ${latest?'última nota '+(latest.hits/2).toLocaleString('pt-BR')+' / 10':'acesso livre'}</p></div>${link('atividade/'+ch.id,latest?'Ver avaliação':'Iniciar avaliação','button primary','arrow')}</section>`;
 }
 function summaryView(ts){
- return `<div class="summary-list">${ts.map(t=>`<details class="panel summary-block" ${ts.length===1?'open':''}><summary>${I(t.icon)} ${t.title}</summary><div class="summary-content">${t.concepts.map(c=>`<div><h3>${c.title}</h3><p>${E(teachingFor(c).explanation)}</p><p><b>Exemplo:</b> ${E(teachingFor(c).example)}</p><p><b>Para lembrar:</b> ${E(c.summary)}</p></div>`).join('')}</div></details>`).join('')}</div>`;
+ return `<div class="summary-list">${ts.map(t=>`<details class="panel summary-block" ${ts.length===1?'open':''}><summary>${I(t.icon)} ${t.title}</summary><div class="summary-content">${t.concepts.map(c=>`<div><h3>${c.title}</h3><p>${E(teachingFor(c).explanation)}</p><p><b>Exemplo:</b> ${E(teachingFor(c).example)}</p>${visual(teachingVisualFor(c))}<p><b>Para lembrar:</b> ${E(c.summary)}</p></div>`).join('')}</div></details>`).join('')}</div>`;
 }
 function topicPage(t,c,tab){
  const ch=byChapter[t.chapterId], xp=best(s,t.id), done=t.concepts.filter(x=>s.learned[x.id]).length;
@@ -144,9 +144,9 @@ function topicPage(t,c,tab){
  ${inside?`<div class="study-grid"><aside class="panel concept-menu"><h2>Etapas da missão</h2>${t.concepts.map((item,i)=>`<a class="${item.id===c.id?'active':''}" href="#${topicPath(t,tab,item)}"><span>${s.learned[item.id]?I('check',15):i+1}</span>${item.title}</a>`).join('')}</aside><div class="study-main">${view()}</div></div>`:view()}`;
 }
 function learnView(t,c){
- const next=t.concepts[t.concepts.indexOf(c)+1], first=c.examples[0], teaching=teachingFor(c);
+ const next=t.concepts[t.concepts.indexOf(c)+1], teaching=teachingFor(c);
  return `<article class="panel lesson"><div class="eyebrow">APRENDENDO</div><div class="section-heading"><h2>${c.title}</h2>${button('speak', '<span class="sr-only">Ouvir explicação</span>','icon-only','volume','data-read="lesson-text" title="Ouvir explicação"')}</div>
- <div id="lesson-text" class="teaching-copy"><h3>Entenda a ideia</h3><p class="lesson-copy">${E(teaching.explanation)}</p><div class="teaching-example"><h3>Veja um exemplo</h3><p>${E(teaching.example)}</p></div></div>${first.visual?visual(first.visual):""}${widget(t.visual)}<div class="formula"><strong>${I('bulb',18)} Guarde esta ideia</strong><p>${E(c.summary)}</p></div>
+ <div id="lesson-text" class="teaching-copy"><h3>Entenda a ideia</h3><p class="lesson-copy">${E(teaching.explanation)}</p><div class="teaching-example"><h3>Veja um exemplo</h3><p>${E(teaching.example)}</p></div></div>${visual(teachingVisualFor(c))}${widget(t.visual)}<div class="formula"><strong>${I('bulb',18)} Guarde esta ideia</strong><p>${E(c.summary)}</p></div>
  <div class="lesson-actions">${next?link(topicPath(t,'learn',next),'Próximo conceito','button secondary','chevron'):link(topicPath(t,'summary',c),'Resumo da missão','button secondary','bookmark')}${button('learn-done','Vamos resolver juntos '+I('arrow',17),'button primary','',`data-topic="${t.id}" data-concept="${c.id}"`)}</div></article>${mascot('Experimente mexer na ilustração e contar com calma. Depois, vamos resolver um exemplo juntos.')}`;
 }
 function exampleView(t,c){

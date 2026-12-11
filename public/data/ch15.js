@@ -10,7 +10,7 @@ P('Espaço ocupado por um objeto','Um bloco sobre a mesa ocupa espaço. A medida
 const cubes=(title,exp,summary,kind)=>N(title,exp,summary,(a,b,c,d,o,p)=>{
  const equal=kind==='cube', x=a%6+2,y=equal?x:b%5+2,z=equal?x:c%4+2, h=d===2&&!equal?1:0;
  const result=x*y*(z-h);
- return S(`Para a maquete do ${o}, ${p} montou ${z} camadas de ${x} por ${y} cubinhos${kind==='units'?', de aresta 1 cm':''}. ${h?'Retirou a camada de cima. ':''}Qual ${kind==='units'?'é o volume que ficou':'é a quantidade total de cubinhos restantes'}?`,result,`Uma camada: ${x} × ${y} = ${x*y}. ${h?`Sobram ${z-1} camadas. `:''}Multiplique por ${z-h}: ${x*y} × ${z-h} = ${result}.`,'Conte uma camada e veja quantas camadas são iguais.',kind==='units'?'cm³':'',[x*y,x+y+z,x*y*(z+1)],{kind:'cube',x,y,z});
+ return S(`Para a maquete do ${o}, ${p} montou ${z} camadas de ${x} por ${y} cubinhos${kind==='units'?', de aresta 1 cm':''}. ${h?'Retirou a camada de cima. ':''}Qual ${kind==='units'?'é o volume que ficou':'é a quantidade total de cubinhos restantes'}?`,result,`Uma camada: ${x} × ${y} = ${x*y}. ${h?`Sobram ${z-1} camadas. `:''}Multiplique por ${z-h}: ${x*y} × ${z-h} = ${result}.`,'Conte uma camada e veja quantas camadas são iguais.',kind==='units'?'cm³':'',[x*y,x+y+z,x*y*(z+1)],{kind:'cube',x,y,z,removedLayers:h});
 });
 cubes('Contagem de cubinhos','Conte os cubinhos de baixo, em linha e coluna. Depois conte as camadas, inclusive as partes escondidas.','Cubinhos = quantidade em uma camada × número de camadas.','count');
 cubes('Unidades cúbicas','Um cubinho de aresta 1 cm ocupa 1 cm³. O expoente 3 lembra as três dimensões do cubinho.','cm³ mede volume usando cubinhos de aresta 1 cm.','units');

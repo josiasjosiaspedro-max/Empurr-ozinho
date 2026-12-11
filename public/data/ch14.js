@@ -52,7 +52,7 @@ P('Base e altura','Escolha um lado como base. A altura é a distância do vérti
 ],'Qual elemento ou medida corresponde ao cartão?');
 const triangle=(title,exp,summary,kind)=>N(title,exp,summary,(a,b,c,d,o,p)=>{
  const x=2*(a+2),y=b+2,k=(kind===2&&d===2?c:1),n=x*y/2;
- return S(`${p} recortou ${k} triângulo(s) para o ${o}, com ${x} cm de base e ${y} cm de altura ${kind===0?'ao cortar retângulos iguais na diagonal':'em cada peça'}. Qual a área ${k===1?'de um triângulo':'de todas as peças juntas'}?`,n*k,`O retângulo de referência tem área ${x} × ${y} = ${2*n} cm². Divida por 2 para obter ${n} cm² por triângulo.${k>1?` Para ${k} peças, ${n} × ${k} = ${n*k} cm².`:''}`,'Metade do retângulo que tem a mesma base e altura.','cm²',[2*n*k,x+y,2*(x+y)*k],V('triangle',x,y));
+ return S(`${p} recortou ${k} triângulo(s) para o ${o}, com ${x} cm de base e ${y} cm de altura ${kind===0?'ao cortar retângulos iguais na diagonal':'em cada peça'}. Qual a área ${k===1?'de um triângulo':'de todas as peças juntas'}?`,n*k,`O retângulo de referência tem área ${x} × ${y} = ${2*n} cm². Divida por 2 para obter ${n} cm² por triângulo.${k>1?` Para ${k} peças, ${n} × ${k} = ${n*k} cm².`:''}`,'Metade do retângulo que tem a mesma base e altura.','cm²',[2*n*k,x+y,2*(x+y)*k],{kind:'triangle',x,y,right:kind===0,unit:'cm'});
 });
 triangle('Triângulo e retângulo','Corte um retângulo por uma diagonal. Surgem dois triângulos retângulos iguais. Cada um cobre metade da área do retângulo.','Triângulo com a mesma base e altura cobre metade da área do retângulo.',0);
 triangle('Aplicação da fórmula do triângulo','Multiplique a base pela altura perpendicular e divida por dois. Com base 8 cm e altura 3 cm, a área é 12 cm².','A = (b × h) ÷ 2. b é a base, h é a altura e 2 indica a metade.',1);

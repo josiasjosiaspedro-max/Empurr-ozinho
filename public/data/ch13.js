@@ -74,15 +74,15 @@ number('Perímetro do retângulo','Um retângulo tem dois lados compridos iguais
 });
 number('Perímetro do triângulo','Para medir a borda de um triângulo, some os três lados. Lados iguais também são contados separadamente.','P = a + b + c. As letras são as medidas dos três lados.',(a,b,c,d,o,p)=>{
  const x=a+8,y=d===0?x:x+b,z=x+c;
- return S(`A borda triangular do ${o} de ${p} mede ${x} cm, ${y} cm e ${z} cm. ${d===2?'Duas peças iguais receberão borda. ':''}Quanto mede ${d===2?'a soma dos dois contornos':'o contorno'}?`,(x+y+z)*(d===2?2:1),`Um contorno é ${x} + ${y} + ${z} = ${x+y+z} cm.${d===2?` Duas peças usam 2 × ${x+y+z} = ${2*(x+y+z)} cm.`:''}`,'Conte os três lados de cada peça.','cm',[x+y,3*x,2*(x+y)]);
+ return S(`A borda triangular do ${o} de ${p} mede ${x} cm, ${y} cm e ${z} cm. ${d===2?'Duas peças iguais receberão borda. ':''}Quanto mede ${d===2?'a soma dos dois contornos':'o contorno'}?`,(x+y+z)*(d===2?2:1),`Um contorno é ${x} + ${y} + ${z} = ${x+y+z} cm.${d===2?` Duas peças usam 2 × ${x+y+z} = ${2*(x+y+z)} cm.`:''}`,'Conte os três lados de cada peça.','cm',[x+y,3*x,2*(x+y)],{kind:'triangle-sides',x,y,z,unit:'cm'});
 });
 number('Perímetro de outros polígonos','Siga o contorno, listando cada lado. Se todos tiverem a mesma medida, multiplique a medida de um lado pela quantidade de lados.','Para n lados iguais de medida l, P = n × l. Nos demais casos, some os lados.',(a,b,c,d,o,p)=>{
  const n=5+(b%4), cut=d===2?2:0;
- return S(`No ${o} de ${p} há um polígono de ${n} lados. ${cut?`Dois lados medem ${a+c} cm cada e os outros ${n-2} medem ${a} cm cada.`:`Cada lado mede ${a} cm.`} Qual é seu perímetro?`,n*a+cut*c,`${cut?`${n-2} × ${a} + 2 × ${a+c}`:`${n} × ${a}`} = ${n*a+cut*c} cm.`,'Agrupe lados de mesma medida antes de somar.','cm',[n+a,(n-1)*a,n*a+(cut?c:10)]);
+ return S(`No ${o} de ${p} há um polígono de ${n} lados. ${cut?`Dois lados medem ${a+c} cm cada e os outros ${n-2} medem ${a} cm cada.`:`Cada lado mede ${a} cm.`} Qual é seu perímetro?`,n*a+cut*c,`${cut?`${n-2} × ${a} + 2 × ${a+c}`:`${n} × ${a}`} = ${n*a+cut*c} cm.`,'Agrupe lados de mesma medida antes de somar.','cm',[n+a,(n-1)*a,n*a+(cut?c:10)],cut?null:{kind:'polygon',x:n,y:a,unit:'cm'});
 });
 number('Medidas desconhecidas pelo perímetro','Comece pelo perímetro total. Retire o comprimento dos lados conhecidos. O que sobra pertence aos lados desconhecidos.','Lado desconhecido = perímetro − soma dos outros lados, quando falta um lado.',(a,b,c,d,o,p)=>{
  const x=a+8,y=x+b,z=x+c,k=d===2?2:1,total=x+y+k*z;
- return S(`A moldura do ${o} de ${p} tem ${total} cm de perímetro. Dois lados medem ${x} e ${y} cm. ${k===2?'Os outros dois são iguais.':'Falta medir um lado.'} Quanto mede ${k===2?'cada lado restante':'esse lado'}?`,z,`Retire ${x} e ${y} de ${total}. Sobram ${k*z} cm.${k===2?` Divida a sobra entre 2 lados: ${k*z} ÷ 2 = ${z} cm.`:''}`,'Retire primeiro os lados já conhecidos. Depois veja quantos lados dividem a sobra.','cm',[total-x,total-y,x+y,k*z+1]);
+ return S(`A moldura do ${o} de ${p} tem ${total} cm de perímetro. Dois lados medem ${x} e ${y} cm. ${k===2?'Os outros dois são iguais.':'Falta medir um lado.'} Quanto mede ${k===2?'cada lado restante':'esse lado'}?`,z,`Retire ${x} e ${y} de ${total}. Sobram ${k*z} cm.${k===2?` Divida a sobra entre 2 lados: ${k*z} ÷ 2 = ${z} cm.`:''}`,'Retire primeiro os lados já conhecidos. Depois veja quantos lados dividem a sobra.','cm',[total-x,total-y,x+y,k*z+1],k===1?{kind:'triangle-sides',x,y,z,unit:'cm',unknown:true}:null);
 });
 M('Situações-problema','flag','outline');
 number('Cercamento de terrenos','Uma cerca acompanha a borda do terreno. Calcule o perímetro e retire a largura de portões que ficarão sem cerca.','Cerca = perímetro − aberturas sem cerca.',(a,b,c,d,o,p)=>{

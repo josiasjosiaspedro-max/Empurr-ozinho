@@ -167,3 +167,274 @@ export function teachingFor(concept) {
  return {explanation,example};
 }
 export const teachingCount=Object.values(lessons).reduce((n,items)=>n+items.length,0);
+
+// Ilustrações ligadas ao exemplo autoral, nunca a uma questão aleatória.
+const teachingVisuals={
+  "13-4-1": {
+    "kind": "rect",
+    "x": 20,
+    "y": 10,
+    "unit": "cm"
+  },
+  "13-4-2": {
+    "kind": "triangle-sides",
+    "x": 5,
+    "y": 3,
+    "z": 4,
+    "unit": "cm"
+  },
+  "13-4-3": {
+    "kind": "rect",
+    "x": 4,
+    "y": 4,
+    "unit": "m"
+  },
+  "13-5-1": {
+    "kind": "rect",
+    "x": 5,
+    "y": 5,
+    "unit": "cm"
+  },
+  "13-5-2": {
+    "kind": "rect",
+    "x": 18,
+    "y": 5,
+    "unit": "m"
+  },
+  "13-5-3": {
+    "kind": "triangle-sides",
+    "x": 6,
+    "y": 5,
+    "z": 4,
+    "unit": "cm"
+  },
+  "13-5-4": {
+    "kind": "polygon",
+    "x": 6,
+    "y": 4,
+    "unit": "cm"
+  },
+  "13-5-5": {
+    "kind": "triangle-sides",
+    "x": 8,
+    "y": 10,
+    "z": 12,
+    "unit": "cm",
+    "unknown": true
+  },
+  "13-6-4": {
+    "kind": "rect",
+    "x": 200,
+    "y": 50,
+    "unit": "cm"
+  },
+  "14-1-2": {
+    "kind": "grid",
+    "x": 4,
+    "y": 3
+  },
+  "14-1-3": {
+    "kind": "grid",
+    "x": 4,
+    "y": 2
+  },
+  "14-1-4": {
+    "kind": "rect",
+    "x": 5,
+    "y": 3,
+    "unit": "m"
+  },
+  "14-2-1": {
+    "kind": "rect",
+    "x": 4,
+    "y": 4,
+    "unit": "cm"
+  },
+  "14-2-2": {
+    "kind": "grid",
+    "x": 4,
+    "y": 4,
+    "unit": "cm"
+  },
+  "14-2-3": {
+    "kind": "rect",
+    "x": 6,
+    "y": 6,
+    "unit": "m"
+  },
+  "14-2-4": {
+    "kind": "grid",
+    "x": 7,
+    "y": 7,
+    "unit": "cm"
+  },
+  "14-3-1": {
+    "kind": "rect",
+    "x": 20,
+    "y": 10,
+    "unit": "cm"
+  },
+  "14-3-2": {
+    "kind": "grid",
+    "x": 7,
+    "y": 5,
+    "unit": "cm"
+  },
+  "14-3-3": {
+    "kind": "rect",
+    "x": 8,
+    "y": 3,
+    "unit": "m"
+  },
+  "14-3-4": {
+    "kind": "rect",
+    "x": 6,
+    "y": 4,
+    "unit": "m"
+  },
+  "14-4-1": {
+    "kind": "triangle",
+    "x": 8,
+    "y": 5,
+    "unit": "cm"
+  },
+  "14-4-2": {
+    "kind": "triangle",
+    "x": 6,
+    "y": 4,
+    "right": true,
+    "compare": true,
+    "unit": "cm"
+  },
+  "14-4-3": {
+    "kind": "triangle",
+    "x": 8,
+    "y": 6,
+    "unit": "cm"
+  },
+  "14-4-4": {
+    "kind": "triangle",
+    "x": 10,
+    "y": 6,
+    "unit": "cm"
+  },
+  "14-6-3": {
+    "kind": "rect",
+    "x": 3,
+    "y": 3,
+    "unit": "cm"
+  },
+  "14-6-4": {
+    "kind": "cube",
+    "x": 4,
+    "y": 4,
+    "z": 4,
+    "unit": "cm",
+    "cells": false
+  },
+  "14-7-1": {
+    "kind": "cube",
+    "x": 8,
+    "y": 5,
+    "z": 3,
+    "unit": "cm",
+    "cells": false
+  },
+  "14-7-2": {
+    "kind": "net",
+    "x": 6,
+    "y": 4,
+    "z": 2
+  },
+  "14-7-3": {
+    "kind": "net",
+    "x": 5,
+    "y": 3,
+    "z": 2
+  },
+  "14-7-4": {
+    "kind": "cube",
+    "x": 5,
+    "y": 3,
+    "z": 2,
+    "unit": "cm",
+    "cells": false
+  },
+  "14-7-5": {
+    "kind": "net",
+    "x": 5,
+    "y": 3,
+    "z": 2
+  },
+  "15-1-2": {
+    "kind": "cube",
+    "x": 3,
+    "y": 2,
+    "z": 4
+  },
+  "15-2-1": {
+    "kind": "cube",
+    "x": 2,
+    "y": 2,
+    "z": 2,
+    "cells": false,
+    "unit": "cm"
+  },
+  "15-2-2": {
+    "kind": "cube",
+    "x": 3,
+    "y": 3,
+    "z": 3
+  },
+  "15-2-3": {
+    "kind": "cube",
+    "x": 2,
+    "y": 2,
+    "z": 2,
+    "unit": "cm"
+  },
+  "15-2-4": {
+    "kind": "cube",
+    "x": 5,
+    "y": 5,
+    "z": 5,
+    "unit": "cm"
+  },
+  "15-3-1": {
+    "kind": "cube",
+    "x": 6,
+    "y": 4,
+    "z": 3,
+    "unit": "cm",
+    "cells": false
+  },
+  "15-3-2": {
+    "kind": "cube",
+    "x": 4,
+    "y": 3,
+    "z": 2
+  },
+  "15-3-3": {
+    "kind": "cube",
+    "x": 5,
+    "y": 3,
+    "z": 4,
+    "unit": "cm"
+  },
+  "15-3-4": {
+    "kind": "cube",
+    "x": 8,
+    "y": 3,
+    "z": 2,
+    "unit": "cm"
+  },
+  "15-5-4": {
+    "kind": "cube",
+    "x": 10,
+    "y": 5,
+    "z": 4,
+    "unit": "cm",
+    "cells": false
+  }
+};
+export const teachingVisualFor=c=>teachingVisuals[c.id]||null;
