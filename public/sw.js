@@ -1,4 +1,4 @@
-const SHELL='empurr-app-v9';
+const SHELL='empurr-app-v10';
 const VIDEO='empurr-video';
 const core=['./','./index.html','./manifest.webmanifest','./style.css','./app.js','./visuals.js',
  './data/video-durations.js','./data/video-resources.js','./data/catalog.js','./data/engine.js','./data/improvements.js','./data/cloud.js','./data/state.js','./data/icons.js','./data/ch13.js','./data/ch14.js','./data/ch15.js','./data/ch16.js',
