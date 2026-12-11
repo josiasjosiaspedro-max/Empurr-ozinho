@@ -28,13 +28,14 @@ export function volumeQuestion(id,c,d,serial,version=0){
   else if(i===1){parts=[solid('cylinder',a,0,b),solid('cone',a,0,h)];prompt='Uma peça é formada por um cilindro e um cone encaixados pelas bases circulares, de raio '+a+' cm. O cilindro tem altura '+b+' cm e o cone, '+h+' cm. Qual é o volume total?';}
   else if(i===2){parts=[solid('box',a+4,b+2,h),solid('box',a,b,Math.max(2,Math.floor(h/2)))];prompt='Um bloco de madeira tem formato de degrau: o bloco inferior mede '+desc(parts[0])+' e o superior tem '+desc(parts[1])+'. Eles estão unidos sem ocupar o mesmo espaço. Qual é o volume da peça?';}
   else if(i===3){parts=[solid('box',a+4,b+4,h),solid('box',a,b,h)];subtract=true;prompt='Uma peça retangular mede '+desc(parts[0])+'. Foi aberto um furo retangular de '+a+' cm por '+b+' cm que atravessa toda a sua altura. Qual é o volume de material que restou?';}
-  else{parts=[solid('box',a+4,b+2,h),solid('prism',a+4,b,h)];prompt='Uma maquete de casa tem um bloco retangular de '+(a+4)+' cm de largura, '+h+' cm de comprimento e '+(b+2)+' cm de altura. O telhado é um prisma de base triangular de base '+(a+4)+' cm, altura '+b+' cm e comprimento '+h+' cm. Qual é o volume total?';}
+  else{parts=[solid('box',a+4,h,b+2),solid('prism',a+4,b,h)];prompt='Uma maquete de casa tem um bloco retangular de '+(a+4)+' cm de largura, '+h+' cm de comprimento e '+(b+2)+' cm de altura. O telhado é um prisma de base triangular de base '+(a+4)+' cm, altura '+b+' cm e comprimento '+h+' cm. Qual é o volume total?';}
   family='composicao-'+i;hint=subtract?'Calcule o volume externo e retire o volume do furo.':'Separe mentalmente os dois sólidos, calcule o volume de cada um e some.';
  }
  if(parts.some(s=>s.type==='cone'||s.type==='cylinder'))prompt+=' Use π = 3,14.';
  const vols=parts.map(s=>round(solidVolume(s))),answer=round(vols[0]+(parts.length===2?(subtract?-vols[1]:vols[1]):0));
  const unit=' cm³',aText=fmt(answer)+unit;
- const candidates=parts.length===2?[vols[0],vols[1],round(vols[0]+(subtract?1:-1)*vols[1])]:[round(answer*3),round(answer/3),round(answer*2)];
+ const s=parts[0];
+ const candidates=parts.length===2?[vols[0],vols[1],round(vols[0]+(subtract?1:-1)*vols[1])]:s.type==='cube'?[s.x*s.x,3*s.x,6*s.x*s.x]:s.type==='box'?[s.x*s.y,s.x+s.y+s.h,2*(s.x*s.y+s.x*s.h+s.y*s.h)]:s.type==='prism'?[s.x*s.y*s.h,s.x*s.y/2,s.x*s.h]:s.type==='cylinder'?[round(pi*s.x*s.x),round(2*pi*s.x*s.h),round(answer/3)]:[round(answer*3),round(answer*1.5),round(answer/3)];
  const wrong=[...new Set([...candidates,answer+1,answer+2,answer+3].filter(n=>n>0&&round(n)!==answer).map(n=>fmt(n)+unit))].slice(0,3);
  const correct=seed%4,options=[...wrong];options.splice(correct,0,aText);
  const steps=[hint,parts.map((s,i)=>'Volume '+(parts.length===2?(i===0?'da primeira parte':'da segunda parte'):'do '+names[s.type])+': '+term(s)+' = '+fmt(vols[i])+unit+'.').join(' '),parts.length===2?fmt(vols[0])+(subtract?' − ':' + ')+fmt(vols[1])+' = '+aText+'.':'Resposta: '+aText+'.'];
