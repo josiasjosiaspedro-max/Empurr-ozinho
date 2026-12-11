@@ -2,7 +2,7 @@ name: Atualizar ícone oficial
 on:
   push:
     branches: [main]
-    paths: ['empurraozinho-icone-oficial.png']
+    paths: ['empurraozinho-icone-oficial.png', 'empurraozinho-icone-oficial.webp.b64']
 permissions:
   contents: write
 concurrency:
@@ -21,12 +21,17 @@ jobs:
       - run: python -m pip install Pillow==11.3.0
       - name: Gerar os ícones da imagem aprovada
         run: |
-          echo 'ed5eb0c7f0fa376117c8373dd6832521f8ec3fa3e755b54d6e5e308831929e53  empurraozinho-icone-oficial.png' | sha256sum -c -
+          if [ -f empurraozinho-icone-oficial.webp.b64 ]; then
+            base64 -d empurraozinho-icone-oficial.webp.b64 > /tmp/empurraozinho-icone.webp
+            echo '538b478402232131731243b6e088d267d9db587be063a6e3e758c78a1794f2d0  /tmp/empurraozinho-icone.webp' | sha256sum -c -
+          else
+            echo 'ed5eb0c7f0fa376117c8373dd6832521f8ec3fa3e755b54d6e5e308831929e53  empurraozinho-icone-oficial.png' | sha256sum -c -
+          fi
           python - <<'PY'
           import base64, re
           from pathlib import Path
           from PIL import Image
-          im = Image.open('empurraozinho-icone-oficial.png').convert('RGB')
+          im = Image.open('/tmp/empurraozinho-icone.webp' if Path('/tmp/empurraozinho-icone.webp').exists() else 'empurraozinho-icone-oficial.png').convert('RGB')
           assert im.width == im.height
           assets = Path('public/assets')
           for size in (192, 512):
