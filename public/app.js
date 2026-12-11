@@ -1,7 +1,7 @@
 import {storedSession,accountSnapshot,remember,cacheAccount,removeAccountCache,authenticate,renew,logout,fetchProgress,putProgress,mergeProgress,access,authenticateKey} from './data/cloud.js';
 import {optionOrder,latestPercent,adaptiveQuestion} from './data/improvements.js';
 import {chapters,topics,concepts,byChapter,byTopic,byConcept,questions} from './data/catalog.js';
-import {durations} from './data/video-durations.js';
+import {teachingFor} from './data/teaching.js';
 import {referenceFor} from './data/video-resources.js';
 import {icon as I} from './data/icons.js';
 import {esc as E,visual,widget,labAction,labRange} from './visuals.js';
@@ -133,7 +133,7 @@ function chapterPage(ch,summary=false){
  <section class="panel"><h2>Minijogo da região</h2><p>Explore, experimente e confira sua resposta sem alterar o XP.</p>${button('mini-game','Jogar agora','button secondary','spark',`data-key="${ch.id}"`)}</section><section class="final-banner"><span class="heading-symbol">${I('trophy',27)}</span><div><h2>Grande Desafio</h2><p>20 questões · até 200 XP · ${latest?'última nota '+(latest.hits/2).toLocaleString('pt-BR')+' / 10':'acesso livre'}</p></div>${link('atividade/'+ch.id,latest?'Ver avaliação':'Iniciar avaliação','button primary','arrow')}</section>`;
 }
 function summaryView(ts){
- return `<div class="summary-list">${ts.map(t=>`<details class="panel summary-block" ${ts.length===1?'open':''}><summary>${I(t.icon)} ${t.title}</summary><div class="summary-content">${t.concepts.map(c=>`<div><h3>${c.title}</h3><p>${c.summary}</p>${visual(c.examples.find(q=>q.visual)?.visual)}<small>${c.examples[0].reason}</small></div>`).join('')}</div></details>`).join('')}</div>`;
+ return `<div class="summary-list">${ts.map(t=>`<details class="panel summary-block" ${ts.length===1?'open':''}><summary>${I(t.icon)} ${t.title}</summary><div class="summary-content">${t.concepts.map(c=>`<div><h3>${c.title}</h3><p>${E(teachingFor(c).explanation)}</p><p><b>Exemplo:</b> ${E(teachingFor(c).example)}</p><p><b>Para lembrar:</b> ${E(c.summary)}</p></div>`).join('')}</div></details>`).join('')}</div>`;
 }
 function topicPage(t,c,tab){
  const ch=byChapter[t.chapterId], xp=best(s,t.id), done=t.concepts.filter(x=>s.learned[x.id]).length;
@@ -144,10 +144,9 @@ function topicPage(t,c,tab){
  ${inside?`<div class="study-grid"><aside class="panel concept-menu"><h2>Etapas da missão</h2>${t.concepts.map((item,i)=>`<a class="${item.id===c.id?'active':''}" href="#${topicPath(t,tab,item)}"><span>${s.learned[item.id]?I('check',15):i+1}</span>${item.title}</a>`).join('')}</aside><div class="study-main">${view()}</div></div>`:view()}`;
 }
 function learnView(t,c){
- const next=t.concepts[t.concepts.indexOf(c)+1], first=c.examples[0];
+ const next=t.concepts[t.concepts.indexOf(c)+1], first=c.examples[0], teaching=teachingFor(c);
  return `<article class="panel lesson"><div class="eyebrow">APRENDENDO</div><div class="section-heading"><h2>${c.title}</h2>${button('speak', '<span class="sr-only">Ouvir explicação</span>','icon-only','volume','data-read="lesson-text" title="Ouvir explicação"')}</div>
- <p class="lesson-copy" id="lesson-text">${c.explain}</p>${widget(t.visual)}<div class="formula"><strong>${I('bulb',18)} Guarde esta ideia</strong><p>${c.summary}</p></div>
- <details><summary>Um exemplo rápido</summary><p>${first.prompt}</p><p>${first.reason}</p></details>
+ <div id="lesson-text" class="teaching-copy"><h3>Entenda a ideia</h3><p class="lesson-copy">${E(teaching.explanation)}</p><div class="teaching-example"><h3>Veja um exemplo</h3><p>${E(teaching.example)}</p></div></div>${first.visual?visual(first.visual):""}${widget(t.visual)}<div class="formula"><strong>${I('bulb',18)} Guarde esta ideia</strong><p>${E(c.summary)}</p></div>
  <div class="lesson-actions">${next?link(topicPath(t,'learn',next),'Próximo conceito','button secondary','chevron'):link(topicPath(t,'summary',c),'Resumo da missão','button secondary','bookmark')}${button('learn-done','Vamos resolver juntos '+I('arrow',17),'button primary','',`data-topic="${t.id}" data-concept="${c.id}"`)}</div></article>${mascot('Experimente mexer na ilustração e contar com calma. Depois, vamos resolver um exemplo juntos.')}`;
 }
 function exampleView(t,c){
@@ -186,13 +185,16 @@ function practiceView(t,c){
  ${locked?feedback(q,checked.answer,'training'):''}
  <div class="lesson-actions">${locked?button('retry','Tentar novamente','button secondary','repeat'):button('hint','Pedir dica','button secondary','bulb')}
  ${locked?(i<2?button('practice-index','Próximo exercício','button primary','arrow',`data-i="${i+1}"`):nxt?link(topicPath(t,'learn',nxt),'Próximo conceito','button primary','arrow'):link(topicPath(t,'challenge',c),'Desafio de aprendizagem','button primary','trophy')):button('check-practice','Confirmar resposta','button primary','check',selected===null?'disabled':'')}</div>
- <details><summary>Consultar resumo do conceito</summary><p>${c.summary}</p></details>${button('adaptive-start','Treino adaptativo · Modo Empurrãozinho','button secondary','heart',`data-concept="${c.id}"`)}</article>`;
+ <details><summary>Consultar resumo do conceito</summary><p>${E(teachingFor(c).explanation)}</p><p><b>Exemplo:</b> ${E(teachingFor(c).example)}</p><p>${E(c.summary)}</p></details>${button('adaptive-start','Treino adaptativo · Modo Empurrãozinho','button secondary','heart',`data-concept="${c.id}"`)}</article>`;
 }
 function videoView(t){
- const ref=referenceFor(t.id), seconds=durations[t.id], time=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
- return `<article class="panel video-card"><img src="./videos/${t.id}.webp" alt="Miniatura da videoaula ${t.title}"><div><div class="eyebrow">APROFUNDANDO · ${time}</div><h2>${t.title}</h2><p>Empurrãozinho · Videoaula original em português do Brasil</p><p>${t.concepts.map(c=>c.title).join(' · ')}</p>
- <div class="row wrap">${button('watch','Assistir','button primary','play',`data-topic="${t.id}"`)}${button('watched',s.watched[t.id]?'Assistida':'Marcar como assistida','button secondary','check',`data-topic="${t.id}" ${s.watched[t.id]?'disabled':''}`)}${button('offline-video','Salvar vídeo offline','button subtle','download',`data-topic="${t.id}"`)}</div><small>O vídeo precisa de internet até ser salvo neste aparelho.</small></div></article>
- ${ref?`<article class="panel reference"><div><div class="eyebrow">VIDEOAULA COMPLEMENTAR</div><h3>${E(ref[0])}</h3><p>Portal da Matemática OBMEP · requer internet</p></div><a class="button secondary" href="https://www.youtube.com/watch?v=${ref[1]}" target="_blank" rel="noopener noreferrer">${I('play',18)} Assistir no canal</a></article>`:''}`;
+ const ref=referenceFor(t.id);
+ return `<article class="panel lesson external-video"><div class="eyebrow">APROFUNDANDO · VIDEOAULA</div><h2>${E(t.title)}</h2><p>Assista a uma explicação de um professor e depois experimente resolver os exercícios.</p>
+ ${ref?`<h3>${E(ref[0])}</h3><p>${E(ref[2]||'Portal da Matemática OBMEP')} · requer internet</p>
+ <div class="teaching-player"><iframe title="${E(ref[0])}" src="https://www.youtube-nocookie.com/embed/${ref[1]}?playsinline=1&amp;rel=0" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+ <p><small>Se o vídeo não carregar, confira a internet ou use o link abaixo. O YouTube pode exibir anúncios e recomendações.</small></p>
+ <div class="row wrap"><a class="button secondary" href="https://www.youtube.com/watch?v=${ref[1]}" target="_blank" rel="noopener noreferrer">${I('play',18)} Abrir no YouTube</a>${button('watched',s.watched[t.id]?'Assistida':'Marcar como assistida','button primary','check',`data-topic="${t.id}" ${s.watched[t.id]?'disabled':''}`)}</div>`:'<p>Ainda não há uma videoaula selecionada para esta missão.</p>'}
+ </article>`;
 }
 function intro(key,embedded=false){
  const t=byTopic[key], ch=byChapter[key], hist=s.history[key]||[], running=s.drafts[key], old=(t?t.challenges:ch.balancedFinals).every(bank=>hist.some(r=>r.ids[0]===bank[0].id));
@@ -405,12 +407,7 @@ function sound(){
  }
  setTimeout(()=>ctx.close(),500);
 }
-function showVideo(t){
- const captions=t.concepts.map(c=>c.title+'. '+c.explain+' '+c.summary+' '+c.examples[0].prompt+' '+c.examples[0].reason).join(' ');
- openModal(t.title,`<video class="player" controls playsinline preload="metadata" poster="./videos/${t.id}.webp" src="./videos/${t.id}.mp4"><track kind="captions" label="Português" srclang="pt-BR" src="./videos/${t.id}.vtt"></video>
- <details><summary>Legenda e explicações</summary><p id="video-text">${captions}</p></details><div class="row wrap">${button('speak','Ouvir explicações','button secondary','volume','data-read="video-text"')}${button('watched','Marcar como assistida','button primary','check',`data-topic="${t.id}"`)}</div>`);
- dialog.querySelector('video').addEventListener('error',()=>toast('Vídeo indisponível. Conecte-se à internet ou salve o vídeo para assistir offline.'),{once:true});
-}
+function showVideo(t){go(topicPath(t,'video'));}
 function saveAnswerState(){
  if(s.resume?.tab!=='practice')return;
  s.resume.selected=selected;
