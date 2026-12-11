@@ -155,7 +155,7 @@ function exampleView(t,c){
  const exampleFeedback=guideHelp==='retry'?'Boa tentativa! '+(q.mistakes[guideChoice]||q.hint):guideHelp==='hint'?q.hint:'';
  return `<article class="panel lesson"><div class="eyebrow">EXEMPLO ${ex+1} DE 3 · ${q.difficulty.toUpperCase()}</div><h2>${c.title}</h2>
  <div class="dot-nav">${c.examples.map((item,i)=>button('example-index',`${s.guided[item.id]?I('check',15):i+1}`,'dot '+(i===ex?'current':''),'',`data-i="${i}" aria-label="Exemplo ${i+1}"`)).join('')}</div>
- <div class="section-heading"><p id="example-text" class="question-text">${E(q.prompt)}</p>${button('speak','<span class="sr-only">Ouvir exemplo</span>','icon-only','volume','data-read="example-text"')}</div>${q.visual?visual(q.visual):''}
+ <div class="section-heading"><p id="example-text" class="question-text">${E(q.displayPrompt||q.prompt)}</p>${button('speak','<span class="sr-only">Ouvir exemplo</span>','icon-only','volume','data-read="example-text"')}</div>${q.visual?visual(q.visual):''}
  <ol class="steps">${q.steps.slice(0,step===0?1:step===1?1:step===2?2:3).map(x=>`<li>${x}</li>`).join('')}</ol>
  ${step===0?button('example-step','Agora é sua vez','button primary','arrow'):''}
  ${step===1?`<div class="guide-input"><strong>Qual resposta você espera encontrar?</strong>${choices(q,guideChoice,'example-pick')}${exampleFeedback?`<p class="inline-feedback" role="status">${exampleFeedback}</p>`:''}<div class="row wrap">${button('example-check','Conferir minha ideia','button primary','check',guideChoice===null?'disabled':'')}${button('example-help','Quero uma dica','button secondary','bulb')}</div></div>`:''}
@@ -174,7 +174,7 @@ function feedback(q,a,where){
  return `<div class="feedback ${right?'good':'try'}" role="status"><div class="feedback-body"><h3>${I(right?'check':'bulb',22)} ${E(studentName())}, ${right?success[index%success.length]:fail[index%fail.length]}${right&&where==='topic'?' · Resposta correta':''}</h3>${!right?`<div class="error-explanation"><strong>Vamos entender sua escolha</strong><p>${E(q.mistakes[a])}</p></div>`:''}<h4>Resolução passo a passo</h4><ol class="steps">${q.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol>${!right?`<details><summary>Relembre o conceito com outro exemplo</summary><p>${E(teachingFor(byConcept[q.conceptId]).explanation)}</p><p>${E(teachingFor(byConcept[q.conceptId]).example)}</p>${visual(teachingVisualFor(byConcept[q.conceptId]))}</details>`:''}</div>${button('speak-feedback','<span class="sr-only">Ouvir correção</span>','icon-only','volume','title="Ouvir correção"')}</div>`;
 }
 function questionBlock(q,a,opts={}){
- return `<div class="section-heading question-heading"><h2 class="question-text" id="q-text" tabindex="-1">${E(q.prompt)}</h2>${button('speak','<span class="sr-only">Ouvir enunciado</span>','icon-only','volume','data-read="q-text" title="Ouvir enunciado"')}</div>${q.visual?visual(q.visual):''}${choices(q,a,opts.action||'select',opts.locked)}`;
+ return `<div class="section-heading question-heading"><h2 class="question-text" id="q-text" tabindex="-1">${E(q.displayPrompt||q.prompt)}</h2>${button('speak','<span class="sr-only">Ouvir enunciado</span>','icon-only','volume','data-read="q-text" title="Ouvir enunciado"')}</div>${q.visual?visual(q.visual):''}${choices(q,a,opts.action||'select',opts.locked)}`;
 }
 function practiceView(t,c){
  const i=s.resume?.pr||0,q=c.training[i], locked=checked?.qid===q.id;
@@ -252,7 +252,7 @@ function resultPage(key,id){
  <section class="panel recommendations"><h2>Revisão recomendada</h2>${recommended.length?recommended.map(c=>link(topicPath(byTopic[c.topicId],'learn',c),c.title,'pill')).join(''):'<p>Você acertou todas as questões desta atividade.</p>'}</section>
  <section class="panel gabarito"><h2>Gabarito e resolução comentada</h2>${r.ids.map((qid,i)=>{
   const q=questions[qid], a=r.answers[i];
-  return `<details><summary><span class="${a===q.correct?'green-text':'red-text'}">${a===q.correct?'✓':'↻'}</span> Questão ${i+1} · ${'ABCD'[displayOrder(q,r).indexOf(q.correct)]} · ${byConcept[q.conceptId].title}</summary><p>${q.prompt}</p>${visual(q.visual)}<p><b>Sua resposta:</b> ${q.options[a]}</p>${feedback(q,a,'review')}</details>`;
+  return `<details><summary><span class="${a===q.correct?'green-text':'red-text'}">${a===q.correct?'✓':'↻'}</span> Questão ${i+1} · ${'ABCD'[displayOrder(q,r).indexOf(q.correct)]} · ${byConcept[q.conceptId].title}</summary><p>${E(q.displayPrompt||q.prompt)}</p>${visual(q.visual)}<p><b>Sua resposta:</b> ${q.options[a]}</p>${feedback(q,a,'review')}</details>`;
  }).join('')}</section>${r.type!=='sim'?historyView(hist,r.ids.length*10):''}
  ${link(t?topicPath(t,'challenge'):ch?'atividade/'+key:'simulados',t||ch?'Ver opções de nova tentativa':'Fazer outro simulado','button primary','repeat')}`;
 }
@@ -304,7 +304,7 @@ function errorsView(){
  ${data.length?`<div class="summary-list">${data.map(e=>{
  const q=questions[e.qid];
  return `<div class="panel error-card"><div class="row wrap">${tag(sourceLabel[e.source])}${tag(q.difficulty)}${tag(e.solved?'Superada':e.reviewed?'Revisada':'A revisar',e.solved?'green':'neutral')}</div>
- <h3>${byConcept[q.conceptId].title}</h3><p>${q.prompt}</p>
+ <h3>${byConcept[q.conceptId].title}</h3><p>${E(q.displayPrompt||q.prompt)}</p>
  <div class="row wrap">${button('show-error','Ver resolução','button secondary','book',`data-id="${E(e.id)}"`)}${button('redo-error','Resolver novamente','button primary','repeat',`data-id="${E(e.id)}"`)}</div></div>`;
  }).join('')}</div>`:bigEmpty('book','Nenhuma questão para revisar','Quando houver respostas incorretas, você poderá retomá-las aqui.',link('','Explorar uma missão'))}`;
 }
@@ -606,7 +606,7 @@ document.addEventListener('click', async event=>{
  case 'deliver': dialog.close();deliverRun(key);break;
  case 'show-error': {
   const e=s.errors.find(x=>x.id===id),q=questions[e.qid];e.reviewed=true;persist();render();
-  openModal('Resolução comentada',`<p>${q.prompt}</p>${visual(q.visual)}${feedback(q,e.answer,'review')}`);break;
+  openModal('Resolução comentada',`<p>${E(q.displayPrompt||q.prompt)}</p>${visual(q.visual)}${feedback(q,e.answer,'review')}`);break;
  }
  case 'redo-error': reviewId=id;checked=null;selected=null;render();document.querySelector('.lesson')?.scrollIntoView({block:'start'});break;
  case 'submit-review': {

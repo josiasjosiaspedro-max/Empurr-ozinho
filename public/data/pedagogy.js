@@ -79,5 +79,5 @@ export function mistakeAdvice(q,a,c){
  return 'Você escolheu '+chosen+'. '+studyStrategy(c)+' Confira os dados e refaça a operação indicada abaixo.';
 }
 export function presentQuestion(q,c){
- return {...q,prompt:naturalPrompt(q),mistakes:q.options.map((_,i)=>mistakeAdvice(q,i,c)),steps:[studyStrategy(c),q.reason,'Resposta: '+q.answer+'.']};
+ return {...q,displayPrompt:naturalPrompt(q),mistakes:q.options.map((_,i)=>mistakeAdvice(q,i,c)),steps:[studyStrategy(c),q.reason,'Resposta: '+q.answer+'.']};
 }
