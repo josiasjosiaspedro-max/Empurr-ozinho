@@ -35,7 +35,8 @@ async function syncCloud(initial=false){
  const uid=session.user.id;try{
   if(!navigator.onLine)throw Error('Sem internet');session=await renew(session);remember(session);
   let remote=await fetchProgress(session);if(session?.user.id!==uid)return false;
-  const local=snapshot;
+  let local=snapshot;
+  if(remote?.progress&&remote.progress.geometryEpoch!==17){const fresh=clean(remote.progress);const progress=local?.progress?.geometryEpoch===17?mergeProgress(fresh,local.progress,true):fresh;local=snapshot={progress,revision:remote.revision,dirty:true,at:Date.now()};s=progress;cacheAccount(uid,snapshot);}
   if(!local?.dirty){if(remote&&remote.revision!==local?.revision){s=clean(remote.progress);snapshot={progress:s,revision:remote.revision,dirty:false,at:Date.parse(remote.updated_at)};cacheAccount(uid,snapshot);}else if(!local){s=base();snapshot={progress:s,revision:0,dirty:false,at:0};cacheAccount(uid,snapshot);}}
   else {let progress=remote&&remote.revision!==local.revision?mergeProgress(remote.progress,local.progress,local.at>=Date.parse(remote.updated_at)):clean(local.progress);
    let result=await putProgress(session,progress,remote?.revision||0);
@@ -156,7 +157,7 @@ function exampleView(t,c){
  return `<article class="panel lesson"><div class="eyebrow">EXEMPLO ${ex+1} DE 3 · ${q.difficulty.toUpperCase()}</div><h2>${c.title}</h2>
  <div class="dot-nav">${c.examples.map((item,i)=>button('example-index',`${s.guided[item.id]?I('check',15):i+1}`,'dot '+(i===ex?'current':''),'',`data-i="${i}" aria-label="Exemplo ${i+1}"`)).join('')}</div>
  <div class="section-heading"><p id="example-text" class="question-text">${E(q.displayPrompt||q.prompt)}</p>${button('speak','<span class="sr-only">Ouvir exemplo</span>','icon-only','volume','data-read="example-text"')}</div>${q.visual?visual(q.visual):''}
- <ol class="steps">${q.steps.slice(0,step===0?1:step===1?1:step===2?2:3).map(x=>`<li>${x}</li>`).join('')}</ol>
+ ${step>=2&&q.visual?.kind==='geometry-v17'&&q.visual.parts.length>1?visual({...q.visual,reveal:true}):''}<ol class="steps">${q.steps.slice(0,step===0?1:step===1?1:step===2?2:3).map(x=>`<li>${x}</li>`).join('')}</ol>
  ${step===0?button('example-step','Agora é sua vez','button primary','arrow'):''}
  ${step===1?`<div class="guide-input"><strong>Qual resposta você espera encontrar?</strong>${choices(q,guideChoice,'example-pick')}${exampleFeedback?`<p class="inline-feedback" role="status">${exampleFeedback}</p>`:''}<div class="row wrap">${button('example-check','Conferir minha ideia','button primary','check',guideChoice===null?'disabled':'')}${button('example-help','Quero uma dica','button secondary','bulb')}</div></div>`:''}
  ${step===2?button('example-step','Concluir exemplo','button primary','check'):''}
@@ -171,7 +172,7 @@ function feedback(q,a,where){
  const right=a===q.correct, success=['Parabéns! Você conseguiu!','Excelente raciocínio!','Você está ficando fera!','Mais um desafio superado!','Seu esforço está dando resultado!','Você evoluiu mais um pouquinho!'];
  const fail=['Quase lá! Vamos entender juntos?','Errar também faz parte da aprendizagem!','Que tal um empurrãozinho?','Boa tentativa! Vamos descobrir outro caminho?'];
  const index=q.prompt.length;
- return `<div class="feedback ${right?'good':'try'}" role="status"><div class="feedback-body"><h3>${I(right?'check':'bulb',22)} ${E(studentName())}, ${right?success[index%success.length]:fail[index%fail.length]}${right&&where==='topic'?' · Resposta correta':''}</h3>${!right?`<div class="error-explanation"><strong>Vamos entender sua escolha</strong><p>${E(q.mistakes[a])}</p></div>`:''}<h4>Resolução passo a passo</h4><ol class="steps">${q.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol>${!right?`<details><summary>Relembre o conceito com outro exemplo</summary><p>${E(teachingFor(byConcept[q.conceptId]).explanation)}</p><p>${E(teachingFor(byConcept[q.conceptId]).example)}</p>${visual(teachingVisualFor(byConcept[q.conceptId]))}</details>`:''}</div>${button('speak-feedback','<span class="sr-only">Ouvir correção</span>','icon-only','volume','title="Ouvir correção"')}</div>`;
+ return `<div class="feedback ${right?'good':'try'}" role="status"><div class="feedback-body"><h3>${I(right?'check':'bulb',22)} ${E(studentName())}, ${right?success[index%success.length]:fail[index%fail.length]}${right&&where==='topic'?' · Resposta correta':''}</h3>${!right?`<div class="error-explanation"><strong>Vamos entender sua escolha</strong><p>${E(q.mistakes[a])}</p></div>`:''}<h4>Resolução passo a passo</h4>${q.visual?.kind==='geometry-v17'&&q.visual.parts.length>1?visual({...q.visual,reveal:true}):''}<ol class="steps">${q.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol>${!right?`<details><summary>Relembre o conceito com outro exemplo</summary><p>${E(teachingFor(byConcept[q.conceptId]).explanation)}</p><p>${E(teachingFor(byConcept[q.conceptId]).example)}</p>${visual(teachingVisualFor(byConcept[q.conceptId]))}</details>`:''}</div>${button('speak-feedback','<span class="sr-only">Ouvir correção</span>','icon-only','volume','title="Ouvir correção"')}</div>`;
 }
 function questionBlock(q,a,opts={}){
  return `<div class="section-heading question-heading"><h2 class="question-text" id="q-text" tabindex="-1">${E(q.displayPrompt||q.prompt)}</h2>${button('speak','<span class="sr-only">Ouvir enunciado</span>','icon-only','volume','data-read="q-text" title="Ouvir enunciado"')}</div>${q.visual?visual(q.visual):''}${choices(q,a,opts.action||'select',opts.locked)}`;
