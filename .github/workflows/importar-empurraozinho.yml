@@ -1,0 +1,42 @@
+name: Importar pacote Empurrãozinho 1.2
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'empurraozinho-1.2.zip.part-*'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: empurraozinho-import-12
+  cancel-in-progress: false
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Conferir e importar pacote completo
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in 01 02 03; do
+            if [ ! -f "empurraozinho-1.2.zip.part-$n" ]; then
+              echo "Ainda faltam partes do pacote. Nenhum arquivo foi alterado."
+              exit 0
+            fi
+          done
+          archive="$(mktemp)"
+          cat empurraozinho-1.2.zip.part-{01,02,03} > "$archive"
+          echo "74af39a6faf40daac6dc781168b1affed1623ec6757846f829f2058fc967081f  $archive" | sha256sum -c -
+          unzip -tq "$archive"
+          unzip -oq "$archive" -d .
+          rm "$archive"
+          npm test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm empurraozinho-1.2.zip.part-{01,02,03}
+          git add README.md package.json public scripts supabase test
+          git commit -m "Publica Empurrãozinho 1.2 completo e validado"
+          git push origin HEAD:main
