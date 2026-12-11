@@ -49,7 +49,7 @@ async function syncCloud(initial=false){
 }
 let authMode='key',authBusy=false,authMessage='',adminSession=null,adminRows=[],adminCode='',adminMessage='',adminFilter='';
 const studentName=()=>String(session?.user.name||s.profile.name||'Explorador').trim().split(/\s+/)[0]||'Explorador';
-function authScreen(){root.innerHTML=`<main id="main" class="auth-page"><section class="auth-card panel"><img src="./assets/logo.svg" width="80" height="80" alt=""><h1>Empurrãozinho</h1><p>Pequenos passos, grandes conquistas!</p>${session?`<p role="status">${E(syncStatus)}</p>${button('auth-retry','Tentar novamente')}${button('auth-signout','Usar outra conta','button secondary')}`:`<form id="auth-form">${authMode==='key'?'<label>Minha chave de acesso<input name="code" type="password" required autocomplete="current-password" autocapitalize="characters" placeholder="EMP-…"></label>':'<label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label>'}<button class="button primary" type="submit" ${authBusy?'disabled':''}>${authBusy?'Conectando…':authMode==='key'?'Começar minha aventura':'Entrar'}</button><p class="auth-notice" role="status">${E(authMessage)}</p></form>${authMode==='key'?'<small>Esqueceu sua chave? Procure seu professor.</small><button class="button subtle" data-action="auth-admin">Área do administrador</button><button class="button subtle" data-action="auth-legacy">Conta antiga</button>':'<button class="button secondary" data-action="auth-key">Voltar ao acesso por chave</button>'}`}</section></main>`;}
+function authScreen(){root.innerHTML=`<main id="main" class="auth-page"><section class="auth-card panel"><img src="./assets/icone-oficial-192-v13.png" width="80" height="80" alt=""><h1>Empurrãozinho</h1><p>Pequenos passos, grandes conquistas!</p>${session?`<p role="status">${E(syncStatus)}</p>${button('auth-retry','Tentar novamente')}${button('auth-signout','Usar outra conta','button secondary')}`:`<form id="auth-form">${authMode==='key'?'<label>Minha chave de acesso<input name="code" type="password" required autocomplete="current-password" autocapitalize="characters" placeholder="EMP-…"></label>':'<label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label>'}<button class="button primary" type="submit" ${authBusy?'disabled':''}>${authBusy?'Conectando…':authMode==='key'?'Começar minha aventura':'Entrar'}</button><p class="auth-notice" role="status">${E(authMessage)}</p></form>${authMode==='key'?'<small>Esqueceu sua chave? Procure seu professor.</small><button class="button subtle" data-action="auth-admin">Área do administrador</button><button class="button subtle" data-action="auth-legacy">Conta antiga</button>':'<button class="button secondary" data-action="auth-key">Voltar ao acesso por chave</button>'}`}</section></main>`;}
 async function adminCall(action,data={}){adminSession=await renew(adminSession);return access(action,data,adminSession.access_token);}
 async function adminRefresh(){adminRows=await adminCall('admin-list');}
 function adminScreen(){
@@ -79,7 +79,7 @@ function selectedRoute(){return location.hash.slice(1).split('/');}
 function navMarkup(page){
  const xp=total(s);
  return `<aside id="site-menu" class="sidebar ${mobileOpen?'open':''}" aria-label="Menu principal">
- <a class="brand" href="#"><img src="./assets/logo.svg" alt="" width="42" height="42"><span>Empurrãozinho<small>MATEMÁTICA EM AVENTURA</small></span></a>
+ <a class="brand" href="#"><img src="./assets/icone-oficial-192-v13.png" alt="" width="42" height="42"><span>Empurrãozinho<small>MATEMÁTICA EM AVENTURA</small></span></a>
  <div class="side-label">EXPLORAR</div>
  <nav>${navItems.map(([path,icon,label])=>{
   const current=page===path||!path&&['capitulo','missao'].includes(page);
@@ -702,7 +702,7 @@ window.addEventListener('online',()=>{if(session)syncCloud(!ready).then(()=>{if(
 window.addEventListener('focus',()=>{if(session&&ready&&!snapshot?.dirty&&!dialog.open)syncCloud().then(ok=>{if(ok)render();});});
 window.addEventListener('storage',e=>{if(e.key==='empurraozinho:session:v1'){const next=storedSession();if(next?.user.id!==session?.user.id){session=next;ready=false;s=base();dialog.close();if(next)openAccount();else render();}else if(next)session=next;}});
 setInterval(tick,1000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 if(session)openAccount();else render();
 
 let paintedGrid=null, paintedCells=new Set();
