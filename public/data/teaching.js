@@ -161,6 +161,8 @@ const lessons = {
 'Para medir a mudança entre dois momentos, subtraia o valor inicial do valor final. Um resultado positivo indica aumento e um negativo indica diminuição.|Um reservatório tinha 50 L e passou a ter 35 L. A variação é 35 − 50 = −15 L, ou seja, diminuiu 15 L.'
 ]};
 export function teachingFor(concept) {
+ if(concept.topicId==='15-3'){const q=concept.examples[0];return {explanation:concept.explain,example:q.steps.join(' ')};}
+ if(concept.topicId==='14-5'){const examples=concept.examples;const q=examples[Number(concept.id.at(-1))===1?0:Number(concept.id.at(-1))===2?1:2];return {explanation:concept.explain,example:q.steps.join(' ')};}
  const parts=concept.id.split('-'), entry=lessons[parts.slice(0,2).join('-')]?.[Number(parts[2])-1];
  if(!entry) throw new Error('Explicação ausente: '+concept.id);
  const [explanation,example]=entry.split('|');
@@ -437,4 +439,4 @@ const teachingVisuals={
     "cells": false
   }
 };
-export const teachingVisualFor=c=>teachingVisuals[c.id]||null;
+export const teachingVisualFor=c=>c.topicId==='15-3'?c.examples[0].visual:c.topicId==='14-5'?c.examples[Number(c.id.at(-1))===1?0:Number(c.id.at(-1))===2?1:2].visual:teachingVisuals[c.id]||null;

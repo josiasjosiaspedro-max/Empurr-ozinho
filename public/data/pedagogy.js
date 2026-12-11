@@ -27,7 +27,7 @@ const instructions={
  '16-5':'Leia o título, os rótulos e a escala. Compare os valores das colunas, não apenas sua aparência.',
  '16-6':'Leia os pontos na ordem do tempo. Para achar uma mudança, compare o valor final e o inicial.'
 };
-export const studyStrategy=c=>instructions[c.topicId]||c.summary;
+export const studyStrategy=c=>['14-5','15-3'].includes(c.topicId)&&c.examples?.[0]?.family?c.summary:instructions[c.topicId]||c.summary;
 export function naturalPrompt(q){
  let p=q.prompt;
  const v=q.visual;
