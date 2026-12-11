@@ -20,10 +20,10 @@ export async function authenticate(email,password,signup=false){
  const body=await request('/auth/v1/'+(signup?'signup':'token?grant_type=password'),'POST',{email,password});
  return sessionFrom(body);
 }
-export async function renew(session){if(session.expires_at>Date.now()/1000+60)return session;const next=sessionFrom(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));if(!next)throw Error('Sessão inválida.');return next;}
-export async function logout(session){if(session)await request('/auth/v1/logout?scope=local','POST',undefined,session.access_token);}
-export async function fetchProgress(session){const rows=await request('/rest/v1/empurraozinho_progress?select=progress,revision,updated_at&user_id=eq.'+encodeURIComponent(session.user.id),'GET',undefined,session.access_token);return rows[0]||null;}
-export async function putProgress(session,progress,revision){
+export async function renew(session){if(session.kind==='key')return session;if(session.expires_at>Date.now()/1000+60)return session;const next=sessionFrom(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));if(!next)throw Error('Sessão inválida.');return next;}
+export async function logout(session){if(session&&session.kind!=='key')await request('/auth/v1/logout?scope=local','POST',undefined,session.access_token);}
+export async function fetchProgress(session){if(session.kind==='key')return access('fetch',{},session.access_token);const rows=await request('/rest/v1/empurraozinho_progress?select=progress,revision,updated_at&user_id=eq.'+encodeURIComponent(session.user.id),'GET',undefined,session.access_token);return rows[0]||null;}
+export async function putProgress(session,progress,revision){if(session.kind==='key'){try{return await access('put',{progress,revision},session.access_token);}catch(e){if(e.status===409)return null;throw e;}}
  const id=session.user.id, row={user_id:id,progress,revision:revision+1,updated_at:new Date().toISOString()};
  try{const rows=await request('/rest/v1/empurraozinho_progress'+(revision?'?user_id=eq.'+encodeURIComponent(id)+'&revision=eq.'+revision:''),revision?'PATCH':'POST',row,session.access_token,{Prefer:'return=representation'});return rows?.[0]||null;}catch(e){if(e.status===409)return null;throw e;}
 }
@@ -51,3 +51,6 @@ export function mergeProgress(remote,local,localNewer=true){
  const errors=new Map();for(const e of [...a.errors,...b.errors]){const p=errors.get(e.id);errors.set(e.id,{...p,...e,reviewed:!!(p?.reviewed||e.reviewed),solved:!!(p?.solved||e.solved)});}out.errors=[...errors.values()];
  return clean(out);
 }
+
+export function access(action,data={},token){return request('/functions/v1/empurraozinho-access','POST',{action,...data},token);}
+export async function authenticateKey(code){const value=String(code).trim();const user=await access('login',{code:value});return {kind:'key',access_token:value,user:{id:user.id,name:user.name}};}
