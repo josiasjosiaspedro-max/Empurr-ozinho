@@ -386,3 +386,5 @@ input:not([type=checkbox],[type=radio]),select{width:100%;min-width:0;border:1px
 
 /* Revisão pedagógica e reprodução de videoaulas externas */
 .teaching-copy h3,.external-video h3{margin:12px 0 8px}.teaching-copy p,.teaching-example p{line-height:1.65;overflow-wrap:anywhere}.teaching-example{background:#f3efff;border:1px solid #e7ddff;border-radius:16px;padding:16px;margin:12px 0 20px}.teaching-player{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#201839;margin:16px 0}.teaching-player iframe{display:block;width:100%;height:100%;border:0}.external-video{min-width:0}.external-video .row{gap:12px;flex-wrap:wrap}
+
+.feedback .steps{padding-left:24px;margin:12px 0;line-height:1.55}.feedback h4{margin:12px 0 6px}.error-explanation{border-left:3px solid #b57c29;padding:6px 12px;margin:8px 0;background:#fff8e8;border-radius:6px}.teaching-example .diagram{margin:12px auto}.external-video ul{line-height:1.6;padding-left:23px}

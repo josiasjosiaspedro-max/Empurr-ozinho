@@ -1,7 +1,8 @@
 import {storedSession,accountSnapshot,remember,cacheAccount,removeAccountCache,authenticate,renew,logout,fetchProgress,putProgress,mergeProgress,access,authenticateKey} from './data/cloud.js';
-import {optionOrder,latestPercent,adaptiveQuestion} from './data/improvements.js';
+import {optionOrder,latestPercent,adaptiveQuestion,adaptiveLevel} from './data/improvements.js';
 import {chapters,topics,concepts,byChapter,byTopic,byConcept,questions} from './data/catalog.js';
 import {teachingFor,teachingVisualFor} from './data/teaching.js';
+import {studyStrategy} from './data/pedagogy.js';
 import {referenceFor} from './data/video-resources.js';
 import {icon as I} from './data/icons.js';
 import {esc as E,visual,widget,labAction,labRange} from './visuals.js';
@@ -146,15 +147,15 @@ function topicPage(t,c,tab){
 function learnView(t,c){
  const next=t.concepts[t.concepts.indexOf(c)+1], teaching=teachingFor(c);
  return `<article class="panel lesson"><div class="eyebrow">APRENDENDO</div><div class="section-heading"><h2>${c.title}</h2>${button('speak', '<span class="sr-only">Ouvir explicação</span>','icon-only','volume','data-read="lesson-text" title="Ouvir explicação"')}</div>
- <div id="lesson-text" class="teaching-copy"><h3>Entenda a ideia</h3><p class="lesson-copy">${E(teaching.explanation)}</p><div class="teaching-example"><h3>Veja um exemplo</h3><p>${E(teaching.example)}</p></div></div>${visual(teachingVisualFor(c))}${widget(t.visual)}<div class="formula"><strong>${I('bulb',18)} Guarde esta ideia</strong><p>${E(c.summary)}</p></div>
+ <div id="lesson-text" class="teaching-copy"><h3>Entenda a ideia</h3><p class="lesson-copy">${E(teaching.explanation)}</p><div class="teaching-example"><h3>Veja um exemplo</h3><p>${E(teaching.example)}</p>${visual(teachingVisualFor(c))}</div><div class="formula"><strong>Como pensar</strong><p>${E(studyStrategy(c))}</p></div></div>${widget(t.visual)}<div class="formula"><strong>${I('bulb',18)} Guarde esta ideia</strong><p>${E(c.summary)}</p></div>
  <div class="lesson-actions">${next?link(topicPath(t,'learn',next),'Próximo conceito','button secondary','chevron'):link(topicPath(t,'summary',c),'Resumo da missão','button secondary','bookmark')}${button('learn-done','Vamos resolver juntos '+I('arrow',17),'button primary','',`data-topic="${t.id}" data-concept="${c.id}"`)}</div></article>${mascot('Experimente mexer na ilustração e contar com calma. Depois, vamos resolver um exemplo juntos.')}`;
 }
 function exampleView(t,c){
  const {ex=0,step=0,guideChoice=null,guideHelp}=s.resume||{},q=c.examples[ex], next=c.examples[ex+1];
- const exampleFeedback=guideHelp==='retry'?'Boa tentativa! '+q.hint:guideHelp==='hint'?q.hint:'';
+ const exampleFeedback=guideHelp==='retry'?'Boa tentativa! '+(q.mistakes[guideChoice]||q.hint):guideHelp==='hint'?q.hint:'';
  return `<article class="panel lesson"><div class="eyebrow">EXEMPLO ${ex+1} DE 3 · ${q.difficulty.toUpperCase()}</div><h2>${c.title}</h2>
  <div class="dot-nav">${c.examples.map((item,i)=>button('example-index',`${s.guided[item.id]?I('check',15):i+1}`,'dot '+(i===ex?'current':''),'',`data-i="${i}" aria-label="Exemplo ${i+1}"`)).join('')}</div>
- <div class="section-heading"><p id="example-text" class="question-text">${q.prompt}</p>${button('speak','<span class="sr-only">Ouvir exemplo</span>','icon-only','volume','data-read="example-text"')}</div>${q.visual?visual(q.visual):''}
+ <div class="section-heading"><p id="example-text" class="question-text">${E(q.prompt)}</p>${button('speak','<span class="sr-only">Ouvir exemplo</span>','icon-only','volume','data-read="example-text"')}</div>${q.visual?visual(q.visual):''}
  <ol class="steps">${q.steps.slice(0,step===0?1:step===1?1:step===2?2:3).map(x=>`<li>${x}</li>`).join('')}</ol>
  ${step===0?button('example-step','Agora é sua vez','button primary','arrow'):''}
  ${step===1?`<div class="guide-input"><strong>Qual resposta você espera encontrar?</strong>${choices(q,guideChoice,'example-pick')}${exampleFeedback?`<p class="inline-feedback" role="status">${exampleFeedback}</p>`:''}<div class="row wrap">${button('example-check','Conferir minha ideia','button primary','check',guideChoice===null?'disabled':'')}${button('example-help','Quero uma dica','button secondary','bulb')}</div></div>`:''}
@@ -170,7 +171,7 @@ function feedback(q,a,where){
  const right=a===q.correct, success=['Parabéns! Você conseguiu!','Excelente raciocínio!','Você está ficando fera!','Mais um desafio superado!','Seu esforço está dando resultado!','Você evoluiu mais um pouquinho!'];
  const fail=['Quase lá! Vamos entender juntos?','Errar também faz parte da aprendizagem!','Que tal um empurrãozinho?','Boa tentativa! Vamos descobrir outro caminho?'];
  const index=q.prompt.length;
- return `<div class="feedback ${right?'good':'try'}" role="status"><div class="feedback-body"><h3>${I(right?'check':'bulb',22)} ${E(studentName())}, ${right?success[index%success.length]:fail[index%fail.length]}${right&&where==='topic'?' · +10 XP':''}</h3><p>${q.reason}</p>${!right?`<p><b>Resposta correta:</b> ${E(q.answer)}.</p><p>${E(q.mistakes[a])}</p>${where==='training'?`<details><summary>Meu empurrãozinho: outro caminho</summary><ol>${q.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol><p>${E(byConcept[q.conceptId].summary)}</p></details>`:''}`:''}</div>${button('speak-feedback','<span class="sr-only">Ouvir correção</span>','icon-only','volume','title="Ouvir correção"')}</div>`;
+ return `<div class="feedback ${right?'good':'try'}" role="status"><div class="feedback-body"><h3>${I(right?'check':'bulb',22)} ${E(studentName())}, ${right?success[index%success.length]:fail[index%fail.length]}${right&&where==='topic'?' · Resposta correta':''}</h3>${!right?`<div class="error-explanation"><strong>Vamos entender sua escolha</strong><p>${E(q.mistakes[a])}</p></div>`:''}<h4>Resolução passo a passo</h4><ol class="steps">${q.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol>${!right?`<details><summary>Relembre o conceito com outro exemplo</summary><p>${E(teachingFor(byConcept[q.conceptId]).explanation)}</p><p>${E(teachingFor(byConcept[q.conceptId]).example)}</p>${visual(teachingVisualFor(byConcept[q.conceptId]))}</details>`:''}</div>${button('speak-feedback','<span class="sr-only">Ouvir correção</span>','icon-only','volume','title="Ouvir correção"')}</div>`;
 }
 function questionBlock(q,a,opts={}){
  return `<div class="section-heading question-heading"><h2 class="question-text" id="q-text" tabindex="-1">${E(q.prompt)}</h2>${button('speak','<span class="sr-only">Ouvir enunciado</span>','icon-only','volume','data-read="q-text" title="Ouvir enunciado"')}</div>${q.visual?visual(q.visual):''}${choices(q,a,opts.action||'select',opts.locked)}`;
@@ -189,11 +190,11 @@ function practiceView(t,c){
 }
 function videoView(t){
  const ref=referenceFor(t.id);
- return `<article class="panel lesson external-video"><div class="eyebrow">APROFUNDANDO · VIDEOAULA</div><h2>${E(t.title)}</h2><p>Assista a uma explicação de um professor e depois experimente resolver os exercícios.</p>
+ return `<article class="panel lesson external-video"><div class="eyebrow">APROFUNDANDO · VIDEOAULA</div><h2>${E(t.title)}</h2><p>Antes de assistir, conheça o que você vai aprender:</p><ul>${t.concepts.map(c=>`<li>${E(c.title)}</li>`).join('')}</ul><p>Pause quando precisar, anote um exemplo e depois pratique no aplicativo.</p>
  ${ref?`<h3>${E(ref[0])}</h3><p>${E(ref[2]||'Portal da Matemática OBMEP')} · requer internet</p>
  <div class="teaching-player"><iframe title="${E(ref[0])}" src="https://www.youtube-nocookie.com/embed/${ref[1]}?playsinline=1&amp;rel=0" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
- <p><small>Se o vídeo não carregar, confira a internet ou use o link abaixo. O YouTube pode exibir anúncios e recomendações.</small></p>
- <div class="row wrap"><a class="button secondary" href="https://www.youtube.com/watch?v=${ref[1]}" target="_blank" rel="noopener noreferrer">${I('play',18)} Abrir no YouTube</a>${button('watched',s.watched[t.id]?'Assistida':'Marcar como assistida','button primary','check',`data-topic="${t.id}" ${s.watched[t.id]?'disabled':''}`)}</div>`:'<p>Ainda não há uma videoaula selecionada para esta missão.</p>'}
+ <p><small>Se o vídeo não carregar, você ainda pode estudar pela aba Aprendendo. O YouTube pode exibir anúncios e recomendações.</small></p>
+ <div class="row wrap"><a class="button secondary" href="https://www.youtube.com/watch?v=${ref[1]}" target="_blank" rel="noopener noreferrer">${I('play',18)} Abrir no YouTube</a>${button('watched',s.watched[t.id]?'Assistida':'Marcar como assistida','button primary','check',`data-topic="${t.id}" ${s.watched[t.id]?'disabled':''}`)}</div>`:'<p>Ainda não há uma videoaula selecionada para esta missão.</p>'}<div class="lesson-actions">${link(topicPath(t,'practice'),'Agora vou praticar','button primary','pencil')}${link(topicPath(t,'learn'),'Rever explicação','button secondary','book')}</div>
  </article>`;
 }
 function intro(key,embedded=false){
@@ -373,8 +374,8 @@ const games={
 };
 function adaptiveView(){
  const c=byConcept[adaptive.conceptId],t=byTopic[c.topicId],q=adaptive.q;
- if(!q){openModal('Treino adaptativo',`<p>Você concluiu os exercícios disponíveis nesta sessão. Volte ao resumo ou tente um novo desafio!</p>${button('close-dialog','Concluir','button primary','check')}`);return;}
- openModal('Modo Empurrãozinho',`<p>${E(c.title)} · ${E(q.difficulty)} · treino sem XP</p>${adaptive.checked===null?'':`<p>${E(c.summary)}</p>`}${questionBlock(q,adaptive.selected,{action:'adaptive-pick',locked:adaptive.checked!==null})}${adaptive.checked!==null?feedback(q,adaptive.checked,'training'):`<details><summary>Preciso de uma dica</summary><p>${E(q.hint)}</p></details>`}<div class="row wrap">${adaptive.checked===null?button('adaptive-check','Conferir','button primary','check',adaptive.selected===null?'disabled':''):button('adaptive-next','Próxima questão','button primary','arrow')}</div>`);
+ if(!q){openModal('Treino adaptativo',`<h3>Você avançou, ${E(studentName())}!</h3><p>Acertou ${adaptive.hits} de ${adaptive.used.length} questões nesta sessão.</p><p>${adaptive.used.length&&adaptive.hits/adaptive.used.length>=.8?'Ótimo resultado! Experimente o desafio da missão.':'Continue no seu ritmo. Revise o exemplo e tente novamente quando estiver pronto.'}</p>${link(topicPath(t,'learn',c),'Rever explicação','button secondary')}${button('close-dialog','Concluir','button primary','check')}`);return;}
+ openModal('Modo Empurrãozinho',`<p>${E(c.title)} · ${E(q.difficulty)} · treino sem XP</p><p><b>Questão ${adaptive.used.length+1}</b> · ${adaptive.hits} acertos · ${adaptive.streak} consecutivos</p><small>Com dois acertos seguidos, você pode avançar de nível. Se errar, recebe ajuda e pratica novamente.</small>${adaptive.checked===null?'':`<p>${E(c.summary)}</p>`}${questionBlock(q,adaptive.selected,{action:'adaptive-pick',locked:adaptive.checked!==null})}${adaptive.checked!==null?feedback(q,adaptive.checked,'training'):`<details><summary>Preciso de uma dica</summary><p>${E(q.hint)}</p></details>`}<div class="row wrap">${adaptive.checked===null?button('adaptive-check','Conferir','button primary','check',adaptive.selected===null?'disabled':''):button('adaptive-next','Próxima questão','button primary','arrow')}</div>`);
 }
 function printReport(){
  const rows=chapters.map(ch=>`<h2>${E(ch.title)}</h2><table><thead><tr><th>Missão</th><th>Estudo</th><th>Último resultado</th><th>Melhor XP</th></tr></thead><tbody>${ch.topics.map(t=>`<tr><td>${E(t.title)}</td><td>${t.concepts.filter(c=>s.learned[c.id]).length}/${t.concepts.length}</td><td>${latestPercent(s,t.id)===null?'Não avaliado':latestPercent(s,t.id)+'%'}</td><td>${best(s,t.id)} / 100</td></tr>`).join('')}</tbody></table><p>Última avaliação: ${latestPercent(s,ch.id)===null?'Não avaliado':latestPercent(s,ch.id)+'%'} · Melhor XP: ${best(s,ch.id)} / 200</p>`).join('');
@@ -515,14 +516,14 @@ document.addEventListener('click', async event=>{
  case 'mini-check': {const g=games[key],ok=g.test(dialog.querySelector('.lab'));dialog.querySelector('#game-feedback').textContent=ok?'Parabéns, '+studentName()+'! Objetivo alcançado!':'Tente novamente. '+g.hint;if(ok)sound();break;}
  case 'adaptive-start': {
   const cc=byConcept[concept],tt=byTopic[cc.topicId];
-  adaptive={conceptId:concept,level:0,used:[],selected:null,checked:null,q:adaptiveQuestion(tt,cc,0)};adaptiveView();break;
+  adaptive={conceptId:concept,level:0,used:[],hits:0,streak:0,selected:null,checked:null,q:adaptiveQuestion(tt,cc,0)};adaptiveView();break;
  }
  case 'adaptive-pick': adaptive.selected=index;adaptiveView();break;
  case 'adaptive-check': {
   if(!adaptive||!isAnswer(adaptive.selected)||adaptive.checked!==null)break;
   adaptive.checked=adaptive.selected;const correct=adaptive.checked===adaptive.q.correct;
-  if(!correct)logError(s,adaptive.q.id,adaptive.checked,'training');else sound();
-  adaptive.level=Math.max(0,Math.min(2,adaptive.level+(correct?1:-1)));persist();adaptiveView();break;
+  if(!correct){logError(s,adaptive.q.id,adaptive.checked,'training');adaptive.streak=0;}else{adaptive.hits++;adaptive.streak++;s.trained[adaptive.q.id]=true;sound();}
+  const previous=adaptive.level;adaptive.level=adaptiveLevel(previous,correct,adaptive.streak);if(adaptive.level!==previous)adaptive.streak=0;persist();adaptiveView();break;
  }
  case 'adaptive-next': {
   const cc=byConcept[adaptive.conceptId];adaptive.used.push(adaptive.q.id);adaptive.q=adaptiveQuestion(byTopic[cc.topicId],cc,adaptive.level,adaptive.used);adaptive.selected=null;adaptive.checked=null;adaptiveView();break;
@@ -696,7 +697,7 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',()=>{if('speechSynthesis' in window)speechSynthesis.cancel();render();});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pendingInstall=e;});
 window.addEventListener('online',()=>{if(session)syncCloud(!ready).then(()=>{if(ready)render();});});
-window.addEventListener('focus',()=>{if(session&&ready&&!snapshot?.dirty&&!dialog.open)syncCloud().then(ok=>{if(ok)render();});});
+window.addEventListener('focus',()=>{if(session&&ready&&!snapshot?.dirty&&!dialog.open)syncCloud().then(ok=>{if(ok&&selectedRoute()[2]!=='video')render();});});
 window.addEventListener('storage',e=>{if(e.key==='empurraozinho:session:v1'){const next=storedSession();if(next?.user.id!==session?.user.id){session=next;ready=false;s=base();dialog.close();if(next)openAccount();else render();}else if(next)session=next;}});
 setInterval(tick,1000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});

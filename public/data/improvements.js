@@ -10,6 +10,8 @@ export const latestPercent=(s,key)=>{const r=s.history[key]?.reduce((last,row)=>
 // Treino de recuperação: itens do mesmo conceito, preferindo o nível adequado e inéditos na sessão.
 export function adaptiveQuestion(t,c,level,used=[]){
  const rank=['Fácil','Intermediário','Difícil'];
- const pool=t.simulation.filter(q=>q.conceptId===c.id&&!used.includes(q.id));
+ const pool=[...t.simulation,...c.training].filter(q=>q.conceptId===c.id&&!used.includes(q.id));
  return [...pool].sort((a,b)=>Math.abs(rank.indexOf(a.difficulty)-level)-Math.abs(rank.indexOf(b.difficulty)-level))[0]||null;
 }
+
+export function adaptiveLevel(previous,correct,streak){return Math.max(0,Math.min(2,previous+(correct?(streak>=2?1:0):-1)));}

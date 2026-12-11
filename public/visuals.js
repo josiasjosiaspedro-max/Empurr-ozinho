@@ -66,6 +66,8 @@ export function visual(v){
   const colors=['#8358e8','#4891dc','#36a991','#e19446'];
   b+=v.values.map((n,i)=>kind==='line'?`<circle cx="${px(i)}" cy="${py(n)}" r="5" fill="#7549df"/>`: `<rect x="${px(i)-20}" y="${py(n)}" width="40" height="${166-py(n)}" rx="2" fill="${colors[i%4]}"/>`).join('');
   b+=v.labels.map((l,i)=>txt(px(i),188,l)).join('');
+  b+=v.values.map((n,i)=>txt(px(i),py(n)-8,n,'font-weight="700"')).join('');
+  if(v.axis)b+=txt(14,103,v.axis,'transform="rotate(-90 14 103)"');
   return svg(`${v.title}. ${v.labels.map((l,i)=>l+' '+v.values[i]).join(', ')}.`,b);
  }
  if(kind==='bag')return svg(`Sorteio: ${x} bolas azuis, ${y} verdes e ${z} amarelas.`,[x,y,z].map((n,i)=>`<circle cx="${85+95*i}" cy="91" r="31" fill="${['#56a3fa','#4bc8a0','#ffcb60'][i]}"/>`+txt(85+95*i,144,n,'font-size="18" font-weight="700"')).join(''),'0 0 360 176');
